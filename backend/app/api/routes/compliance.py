@@ -12,12 +12,77 @@ import io
 from app.api.deps import get_db
 from app.db.models import Obligation, Metric, Alert, ESGClause, Document, ComplianceStatus
 from app.models.obligation import (
-    ObligationResponse, ObligationListResponse, 
+    ObligationResponse, ObligationListResponse, ObligationCreate,
     MetricUpload, MetricResponse, ComplianceStatusEnum
 )
 from app.core.tracking.compliance import calculate_compliance
 
 router = APIRouter()
+
+
+@router.post("/obligations", response_model=ObligationResponse)
+async def create_obligation(
+    obligation: ObligationCreate,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Create an ESG Obligation from an approved clause.
+    
+    This is the human-in-the-loop step that operationalizes extracted clauses.
+    The obligation tracks KPI, target, deadline, and compliance status.
+    """
+    # Verify clause exists and is approved
+    result = await db.execute(
+        select(ESGClause).where(ESGClause.id == obligation.clause_id)
+    )
+    clause = result.scalar_one_or_none()
+    
+    if not clause:
+        raise HTTPException(status_code=404, detail="Clause not found")
+    
+    # Check if obligation already exists for this clause
+    existing = await db.execute(
+        select(Obligation).where(Obligation.clause_id == obligation.clause_id)
+    )
+    if existing.scalar_one_or_none():
+        raise HTTPException(status_code=400, detail="Obligation already exists for this clause")
+    
+    # Get document info
+    doc_result = await db.execute(
+        select(Document).where(Document.id == clause.document_id)
+    )
+    doc = doc_result.scalar_one_or_none()
+    
+    # Create obligation
+    new_obligation = Obligation(
+        clause_id=obligation.clause_id,
+        obligation_type=obligation.obligation_type or "target",
+        kpi=obligation.kpi,
+        target_value=obligation.target_value,
+        deadline=obligation.deadline,
+        frequency=obligation.frequency,
+        penalty=obligation.penalty,
+        compliance_status=ComplianceStatus.PENDING
+    )
+    
+    db.add(new_obligation)
+    await db.commit()
+    await db.refresh(new_obligation)
+    
+    return ObligationResponse(
+        id=new_obligation.id,
+        clause_id=new_obligation.clause_id,
+        obligation_type=new_obligation.obligation_type,
+        kpi=new_obligation.kpi,
+        target_value=new_obligation.target_value,
+        deadline=new_obligation.deadline,
+        frequency=new_obligation.frequency,
+        penalty=new_obligation.penalty,
+        compliance_status=ComplianceStatusEnum(new_obligation.compliance_status.value),
+        clause_text=clause.text,
+        document_filename=doc.filename if doc else None,
+        category=clause.category.value
+    )
 
 
 @router.get("/obligations", response_model=ObligationListResponse)

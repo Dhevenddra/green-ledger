@@ -106,12 +106,25 @@ export const chatApi = {
 
 // Compliance API
 export const complianceApi = {
+    createObligation: async (data: {
+        clause_id: number
+        kpi?: string
+        target_value?: string
+        deadline?: string
+        frequency?: string
+        penalty?: string
+    }) => {
+        const response = await api.post('/compliance/obligations', data)
+        return response.data
+    },
+
     obligations: async (loanId?: string, status?: string) => {
         const response = await api.get('/compliance/obligations', {
             params: { loan_id: loanId, status },
         })
         return response.data
     },
+
 
     uploadMetric: async (data: {
         obligation_id: number

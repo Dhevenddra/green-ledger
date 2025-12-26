@@ -1,22 +1,25 @@
 /**
  * ESG Clauses Page
  * 
- * Lists all extracted ESG clauses with filtering and review options.
- * Triggers global data refresh after review actions.
+ * Lists all extracted ESG clauses with filtering, review, and obligation creation.
+ * Implements the human-in-the-loop workflow:
+ * Clause → Review → Create Obligation → Upload Metric
  */
 import React, { useEffect, useState } from 'react'
 import {
     Leaf,
     Users,
     Building2,
-    CheckCircle,
     AlertCircle,
     Eye,
     ThumbsUp,
     ThumbsDown,
     RefreshCw,
+    Target,
+    Plus,
+    Check,
 } from 'lucide-react'
-import { clausesApi } from '../services/api'
+import { clausesApi, complianceApi } from '../services/api'
 import { useData } from '../context/DataContext'
 
 interface Clause {
@@ -29,6 +32,7 @@ interface Clause {
     review_status: string
     extraction_date: string
     document_filename: string
+    has_obligation?: boolean
 }
 
 export default function ClausesPage() {
@@ -41,6 +45,24 @@ export default function ClausesPage() {
         review_status: '',
     })
     const [selectedClause, setSelectedClause] = useState<Clause | null>(null)
+
+    // Obligation creation state
+    const [showObligationModal, setShowObligationModal] = useState(false)
+    const [obligationForm, setObligationForm] = useState({
+        kpi: '',
+        target_value: '',
+        deadline: '',
+        penalty: '',
+    })
+    const [creatingObligation, setCreatingObligation] = useState(false)
+    const [obligationCreated, setObligationCreated] = useState<any>(null)
+
+    // Metric upload state (optional)
+    const [showMetricForm, setShowMetricForm] = useState(false)
+    const [metricForm, setMetricForm] = useState({
+        reported_value: '',
+    })
+    const [uploadingMetric, setUploadingMetric] = useState(false)
 
     useEffect(() => {
         loadClauses()
@@ -66,13 +88,72 @@ export default function ClausesPage() {
             await clausesApi.review(clauseId, status)
             await loadClauses()
             setSelectedClause(null)
-            // Trigger global refresh so Dashboard and other pages update
             await globalRefresh()
         } catch (error) {
             console.error('Failed to review clause:', error)
         } finally {
             setReviewLoading(false)
         }
+    }
+
+    const handleCreateObligation = async () => {
+        if (!selectedClause) return
+        setCreatingObligation(true)
+
+        try {
+            const result = await complianceApi.createObligation({
+                clause_id: selectedClause.id,
+                kpi: obligationForm.kpi || `${selectedClause.category} Target`,
+                target_value: obligationForm.target_value || undefined,
+                deadline: obligationForm.deadline || undefined,
+                penalty: obligationForm.penalty || undefined,
+            })
+            setObligationCreated(result)
+            setShowObligationModal(false)
+            setShowMetricForm(true) // Show optional metric upload
+            await globalRefresh()
+        } catch (error: any) {
+            console.error('Failed to create obligation:', error)
+            alert(error.response?.data?.detail || 'Failed to create obligation')
+        } finally {
+            setCreatingObligation(false)
+        }
+    }
+
+    const handleUploadMetric = async () => {
+        if (!obligationCreated) return
+        setUploadingMetric(true)
+
+        try {
+            await complianceApi.uploadMetric({
+                obligation_id: obligationCreated.id,
+                metric_name: obligationCreated.kpi || 'ESG Metric',
+                reported_value: metricForm.reported_value,
+                report_date: new Date().toISOString(),
+            })
+            setShowMetricForm(false)
+            setSelectedClause(null)
+            setObligationCreated(null)
+            setObligationForm({ kpi: '', target_value: '', deadline: '', penalty: '' })
+            setMetricForm({ reported_value: '' })
+            await loadClauses()
+            await globalRefresh()
+            alert('Obligation created and metric uploaded! Compliance calculated automatically.')
+        } catch (error) {
+            console.error('Failed to upload metric:', error)
+            alert('Failed to upload metric')
+        } finally {
+            setUploadingMetric(false)
+        }
+    }
+
+    const skipMetricUpload = () => {
+        setShowMetricForm(false)
+        setSelectedClause(null)
+        setObligationCreated(null)
+        setObligationForm({ kpi: '', target_value: '', deadline: '', penalty: '' })
+        setMetricForm({ reported_value: '' })
+        alert('Obligation created! You can upload metrics later.')
     }
 
     const getCategoryIcon = (category: string) => {
@@ -106,7 +187,7 @@ export default function ClausesPage() {
                 <div>
                     <h1 className="text-3xl font-bold text-white">ESG Clauses</h1>
                     <p className="text-dark-400 mt-1">
-                        Review and verify extracted ESG obligations
+                        Review and operationalize extracted ESG obligations
                     </p>
                 </div>
                 <div className="flex items-center gap-4">
@@ -212,7 +293,7 @@ export default function ClausesPage() {
             </div>
 
             {/* Detail Modal */}
-            {selectedClause && (
+            {selectedClause && !showObligationModal && !showMetricForm && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-8">
                     <div className="glass rounded-2xl max-w-3xl w-full max-h-[80vh] overflow-auto">
                         <div className="p-6 border-b border-dark-700">
@@ -259,31 +340,190 @@ export default function ClausesPage() {
                                 </div>
                             </div>
 
-                            {/* Review Actions */}
+                            {/* Actions based on status */}
                             <div className="flex items-center gap-4 pt-4 border-t border-dark-700">
+                                {selectedClause.review_status === 'APPROVED' ? (
+                                    // Show "Create Obligation" for approved clauses
+                                    <button
+                                        onClick={() => setShowObligationModal(true)}
+                                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary-600 hover:bg-primary-500 rounded-lg text-white font-medium transition-colors"
+                                    >
+                                        <Target className="w-5 h-5" />
+                                        Create Obligation
+                                    </button>
+                                ) : (
+                                    // Show review actions for unapproved clauses
+                                    <>
+                                        <button
+                                            onClick={() => handleReview(selectedClause.id, 'APPROVED')}
+                                            disabled={reviewLoading}
+                                            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg text-white font-medium transition-colors"
+                                        >
+                                            {reviewLoading ? (
+                                                <RefreshCw className="w-5 h-5 animate-spin" />
+                                            ) : (
+                                                <ThumbsUp className="w-5 h-5" />
+                                            )}
+                                            Approve
+                                        </button>
+                                        <button
+                                            onClick={() => handleReview(selectedClause.id, 'REJECTED')}
+                                            disabled={reviewLoading}
+                                            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-500 disabled:opacity-50 rounded-lg text-white font-medium transition-colors"
+                                        >
+                                            {reviewLoading ? (
+                                                <RefreshCw className="w-5 h-5 animate-spin" />
+                                            ) : (
+                                                <ThumbsDown className="w-5 h-5" />
+                                            )}
+                                            Reject
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Create Obligation Modal */}
+            {showObligationModal && selectedClause && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-8">
+                    <div className="glass rounded-2xl max-w-lg w-full">
+                        <div className="p-6 border-b border-dark-700">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <Target className="w-5 h-5 text-primary-400" />
+                                    <h2 className="text-xl font-semibold text-white">Create Obligation</h2>
+                                </div>
                                 <button
-                                    onClick={() => handleReview(selectedClause.id, 'APPROVED')}
-                                    disabled={reviewLoading}
-                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg text-white font-medium transition-colors"
+                                    onClick={() => setShowObligationModal(false)}
+                                    className="text-dark-400 hover:text-white"
                                 >
-                                    {reviewLoading ? (
-                                        <RefreshCw className="w-5 h-5 animate-spin" />
-                                    ) : (
-                                        <ThumbsUp className="w-5 h-5" />
-                                    )}
-                                    Approve
+                                    ✕
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="p-6 space-y-4">
+                            <p className="text-dark-400 text-sm">
+                                Operationalize this ESG clause by defining a trackable obligation.
+                            </p>
+
+                            <div>
+                                <label className="block text-dark-300 text-sm mb-1">KPI Name</label>
+                                <input
+                                    type="text"
+                                    value={obligationForm.kpi}
+                                    onChange={(e) => setObligationForm(f => ({ ...f, kpi: e.target.value }))}
+                                    placeholder={`${selectedClause.category} Target`}
+                                    className="w-full px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-dark-300 text-sm mb-1">Target Value</label>
+                                <input
+                                    type="text"
+                                    value={obligationForm.target_value}
+                                    onChange={(e) => setObligationForm(f => ({ ...f, target_value: e.target.value }))}
+                                    placeholder="e.g., 30% reduction"
+                                    className="w-full px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-dark-300 text-sm mb-1">Deadline (optional)</label>
+                                <input
+                                    type="date"
+                                    value={obligationForm.deadline}
+                                    onChange={(e) => setObligationForm(f => ({ ...f, deadline: e.target.value }))}
+                                    className="w-full px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-dark-300 text-sm mb-1">Penalty (optional)</label>
+                                <input
+                                    type="text"
+                                    value={obligationForm.penalty}
+                                    onChange={(e) => setObligationForm(f => ({ ...f, penalty: e.target.value }))}
+                                    placeholder="e.g., +10 bps margin"
+                                    className="w-full px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                                />
+                            </div>
+
+                            <button
+                                onClick={handleCreateObligation}
+                                disabled={creatingObligation}
+                                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary-600 hover:bg-primary-500 disabled:opacity-50 rounded-lg text-white font-medium transition-colors mt-4"
+                            >
+                                {creatingObligation ? (
+                                    <RefreshCw className="w-5 h-5 animate-spin" />
+                                ) : (
+                                    <Plus className="w-5 h-5" />
+                                )}
+                                Create Obligation
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Optional Metric Upload Modal */}
+            {showMetricForm && obligationCreated && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-8">
+                    <div className="glass rounded-2xl max-w-lg w-full">
+                        <div className="p-6 border-b border-dark-700">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <Check className="w-5 h-5 text-emerald-400" />
+                                    <h2 className="text-xl font-semibold text-white">Obligation Created!</h2>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-6 space-y-4">
+                            <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-4">
+                                <p className="text-emerald-400 font-medium">{obligationCreated.kpi}</p>
+                                <p className="text-dark-400 text-sm mt-1">
+                                    Target: {obligationCreated.target_value || 'Not specified'}
+                                </p>
+                            </div>
+
+                            <p className="text-dark-400 text-sm">
+                                Optionally, upload a current metric to calculate compliance now.
+                            </p>
+
+                            <div>
+                                <label className="block text-dark-300 text-sm mb-1">Current Value</label>
+                                <input
+                                    type="text"
+                                    value={metricForm.reported_value}
+                                    onChange={(e) => setMetricForm(f => ({ ...f, reported_value: e.target.value }))}
+                                    placeholder="e.g., 25%"
+                                    className="w-full px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                                />
+                            </div>
+
+                            <div className="flex gap-3">
+                                <button
+                                    onClick={skipMetricUpload}
+                                    className="flex-1 px-4 py-3 bg-dark-700 hover:bg-dark-600 rounded-lg text-white font-medium transition-colors"
+                                >
+                                    Skip for Now
                                 </button>
                                 <button
-                                    onClick={() => handleReview(selectedClause.id, 'REJECTED')}
-                                    disabled={reviewLoading}
-                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-500 disabled:opacity-50 rounded-lg text-white font-medium transition-colors"
+                                    onClick={handleUploadMetric}
+                                    disabled={uploadingMetric || !metricForm.reported_value}
+                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary-600 hover:bg-primary-500 disabled:opacity-50 rounded-lg text-white font-medium transition-colors"
                                 >
-                                    {reviewLoading ? (
+                                    {uploadingMetric ? (
                                         <RefreshCw className="w-5 h-5 animate-spin" />
                                     ) : (
-                                        <ThumbsDown className="w-5 h-5" />
+                                        <Check className="w-5 h-5" />
                                     )}
-                                    Reject
+                                    Upload & Calculate
                                 </button>
                             </div>
                         </div>
