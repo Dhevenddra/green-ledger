@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     
     # LLM Settings
     OLLAMA_BASE_URL: str = "http://localhost:11434"
-    LLM_MODEL: str = "mistral"
+    LLM_MODEL: str = "llama3.2:latest"
     EMBEDDING_MODEL: str = "BAAI/bge-base-en-v1.5"
     
     # RAG Settings
