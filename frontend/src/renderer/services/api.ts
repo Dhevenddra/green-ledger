@@ -84,10 +84,15 @@ export const clausesApi = {
 
 // Chat API
 export const chatApi = {
-    query: async (question: string, loanId?: string, category?: string) => {
+    query: async (
+        question: string,
+        scope?: { loan_id?: string; document_id?: number },
+        category?: string
+    ) => {
         const response = await api.post('/chat/query', {
             question,
-            loan_id: loanId,
+            loan_id: scope?.loan_id,
+            document_id: scope?.document_id,
             category,
         })
         return response.data
