@@ -18,6 +18,7 @@ import {
     Target,
     Plus,
     Check,
+    Upload,
 } from 'lucide-react'
 import { clausesApi, complianceApi } from '../services/api'
 import { useData } from '../context/DataContext'
@@ -32,12 +33,20 @@ interface Clause {
     review_status: string
     extraction_date: string
     document_filename: string
-    has_obligation?: boolean
+}
+
+interface Obligation {
+    id: number
+    clause_id: number
+    kpi: string
+    target_value: string
+    compliance_status: string
 }
 
 export default function ClausesPage() {
     const { refresh: globalRefresh } = useData()
     const [clauses, setClauses] = useState<Clause[]>([])
+    const [obligations, setObligations] = useState<Obligation[]>([])
     const [loading, setLoading] = useState(true)
     const [reviewLoading, setReviewLoading] = useState(false)
     const [filter, setFilter] = useState({
@@ -55,38 +64,47 @@ export default function ClausesPage() {
         penalty: '',
     })
     const [creatingObligation, setCreatingObligation] = useState(false)
-    const [obligationCreated, setObligationCreated] = useState<any>(null)
 
-    // Metric upload state (optional)
-    const [showMetricForm, setShowMetricForm] = useState(false)
+    // Metric upload state
+    const [showMetricModal, setShowMetricModal] = useState(false)
+    const [currentObligation, setCurrentObligation] = useState<Obligation | null>(null)
     const [metricForm, setMetricForm] = useState({
         reported_value: '',
     })
     const [uploadingMetric, setUploadingMetric] = useState(false)
 
     useEffect(() => {
-        loadClauses()
+        loadData()
     }, [filter])
 
-    const loadClauses = async () => {
+    const loadData = async () => {
         try {
-            const data = await clausesApi.list({
-                category: filter.category || undefined,
-                review_status: filter.review_status || undefined,
-            })
-            setClauses(data.clauses || [])
+            const [clauseData, obligationData] = await Promise.all([
+                clausesApi.list({
+                    category: filter.category || undefined,
+                    review_status: filter.review_status || undefined,
+                }),
+                complianceApi.obligations()
+            ])
+            setClauses(clauseData.clauses || [])
+            setObligations(obligationData.obligations || [])
         } catch (error) {
-            console.error('Failed to load clauses:', error)
+            console.error('Failed to load data:', error)
         } finally {
             setLoading(false)
         }
+    }
+
+    // Check if clause has an existing obligation
+    const getObligationForClause = (clauseId: number): Obligation | undefined => {
+        return obligations.find(o => o.clause_id === clauseId)
     }
 
     const handleReview = async (clauseId: number, status: string) => {
         setReviewLoading(true)
         try {
             await clausesApi.review(clauseId, status)
-            await loadClauses()
+            await loadData()
             setSelectedClause(null)
             await globalRefresh()
         } catch (error) {
@@ -108,9 +126,10 @@ export default function ClausesPage() {
                 deadline: obligationForm.deadline || undefined,
                 penalty: obligationForm.penalty || undefined,
             })
-            setObligationCreated(result)
             setShowObligationModal(false)
-            setShowMetricForm(true) // Show optional metric upload
+            setCurrentObligation(result)
+            setShowMetricModal(true) // Show optional metric upload
+            await loadData()
             await globalRefresh()
         } catch (error: any) {
             console.error('Failed to create obligation:', error)
@@ -121,24 +140,24 @@ export default function ClausesPage() {
     }
 
     const handleUploadMetric = async () => {
-        if (!obligationCreated) return
+        if (!currentObligation) return
         setUploadingMetric(true)
 
         try {
             await complianceApi.uploadMetric({
-                obligation_id: obligationCreated.id,
-                metric_name: obligationCreated.kpi || 'ESG Metric',
+                obligation_id: currentObligation.id,
+                metric_name: currentObligation.kpi || 'ESG Metric',
                 reported_value: metricForm.reported_value,
                 report_date: new Date().toISOString(),
             })
-            setShowMetricForm(false)
+            setShowMetricModal(false)
             setSelectedClause(null)
-            setObligationCreated(null)
+            setCurrentObligation(null)
             setObligationForm({ kpi: '', target_value: '', deadline: '', penalty: '' })
             setMetricForm({ reported_value: '' })
-            await loadClauses()
+            await loadData()
             await globalRefresh()
-            alert('Obligation created and metric uploaded! Compliance calculated automatically.')
+            alert('Metric uploaded! Compliance status updated.')
         } catch (error) {
             console.error('Failed to upload metric:', error)
             alert('Failed to upload metric')
@@ -148,12 +167,16 @@ export default function ClausesPage() {
     }
 
     const skipMetricUpload = () => {
-        setShowMetricForm(false)
+        setShowMetricModal(false)
         setSelectedClause(null)
-        setObligationCreated(null)
+        setCurrentObligation(null)
         setObligationForm({ kpi: '', target_value: '', deadline: '', penalty: '' })
         setMetricForm({ reported_value: '' })
-        alert('Obligation created! You can upload metrics later.')
+    }
+
+    const openMetricUploadForExisting = (obligation: Obligation) => {
+        setCurrentObligation(obligation)
+        setShowMetricModal(true)
     }
 
     const getCategoryIcon = (category: string) => {
@@ -180,6 +203,14 @@ export default function ClausesPage() {
         return 'confidence-low'
     }
 
+    const getComplianceBadge = (status: string) => {
+        switch (status) {
+            case 'COMPLIANT': return 'badge-compliant'
+            case 'NON_COMPLIANT': return 'badge-non-compliant'
+            default: return 'badge-pending'
+        }
+    }
+
     return (
         <div className="space-y-6 animate-fade-in">
             {/* Header */}
@@ -192,7 +223,7 @@ export default function ClausesPage() {
                 </div>
                 <div className="flex items-center gap-4">
                     <button
-                        onClick={loadClauses}
+                        onClick={loadData}
                         disabled={loading}
                         className="flex items-center gap-2 px-4 py-2 bg-dark-800 hover:bg-dark-700 disabled:opacity-50 rounded-lg text-white transition-colors"
                     >
@@ -248,52 +279,61 @@ export default function ClausesPage() {
                         <p className="text-dark-500 text-sm mt-1">Upload documents to extract ESG obligations</p>
                     </div>
                 ) : (
-                    clauses.map((clause) => (
-                        <div
-                            key={clause.id}
-                            className="glass rounded-xl p-6 card-hover cursor-pointer"
-                            onClick={() => setSelectedClause(clause)}
-                        >
-                            <div className="flex items-start justify-between gap-4">
-                                <div className="flex-1">
-                                    {/* Category & Status */}
-                                    <div className="flex items-center gap-2 mb-3">
-                                        <span className={`px-3 py-1 rounded-full text-xs flex items-center gap-1 ${getCategoryBadge(clause.category)}`}>
-                                            {getCategoryIcon(clause.category)}
-                                            {clause.category}
-                                        </span>
-                                        <span className={`px-3 py-1 rounded-full text-xs ${clause.review_status === 'APPROVED' ? 'badge-compliant' :
-                                            clause.review_status === 'REJECTED' ? 'badge-non-compliant' :
-                                                'badge-pending'
-                                            }`}>
-                                            {clause.review_status}
-                                        </span>
+                    clauses.map((clause) => {
+                        const existingObligation = getObligationForClause(clause.id)
+                        return (
+                            <div
+                                key={clause.id}
+                                className="glass rounded-xl p-6 card-hover cursor-pointer"
+                                onClick={() => setSelectedClause(clause)}
+                            >
+                                <div className="flex items-start justify-between gap-4">
+                                    <div className="flex-1">
+                                        {/* Category & Status */}
+                                        <div className="flex items-center gap-2 mb-3 flex-wrap">
+                                            <span className={`px-3 py-1 rounded-full text-xs flex items-center gap-1 ${getCategoryBadge(clause.category)}`}>
+                                                {getCategoryIcon(clause.category)}
+                                                {clause.category}
+                                            </span>
+                                            <span className={`px-3 py-1 rounded-full text-xs ${clause.review_status === 'APPROVED' ? 'badge-compliant' :
+                                                clause.review_status === 'REJECTED' ? 'badge-non-compliant' :
+                                                    'badge-pending'
+                                                }`}>
+                                                {clause.review_status}
+                                            </span>
+                                            {existingObligation && (
+                                                <span className={`px-3 py-1 rounded-full text-xs flex items-center gap-1 ${getComplianceBadge(existingObligation.compliance_status)}`}>
+                                                    <Target className="w-3 h-3" />
+                                                    {existingObligation.compliance_status}
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {/* Text */}
+                                        <p className="text-white line-clamp-3">{clause.text}</p>
+
+                                        {/* Metadata */}
+                                        <div className="flex items-center gap-4 mt-3 text-sm text-dark-400">
+                                            <span>{clause.document_filename}</span>
+                                            <span>Page {clause.page_number}</span>
+                                            <span className={getConfidenceClass(clause.confidence)}>
+                                                {Math.round(clause.confidence * 100)}% confidence
+                                            </span>
+                                        </div>
                                     </div>
 
-                                    {/* Text */}
-                                    <p className="text-white line-clamp-3">{clause.text}</p>
-
-                                    {/* Metadata */}
-                                    <div className="flex items-center gap-4 mt-3 text-sm text-dark-400">
-                                        <span>{clause.document_filename}</span>
-                                        <span>Page {clause.page_number}</span>
-                                        <span className={getConfidenceClass(clause.confidence)}>
-                                            {Math.round(clause.confidence * 100)}% confidence
-                                        </span>
-                                    </div>
+                                    {clause.review_status === 'REQUIRES_REVIEW' && (
+                                        <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0" />
+                                    )}
                                 </div>
-
-                                {clause.review_status === 'REQUIRES_REVIEW' && (
-                                    <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0" />
-                                )}
                             </div>
-                        </div>
-                    ))
+                        )
+                    })
                 )}
             </div>
 
             {/* Detail Modal */}
-            {selectedClause && !showObligationModal && !showMetricForm && (
+            {selectedClause && !showObligationModal && !showMetricModal && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-8">
                     <div className="glass rounded-2xl max-w-3xl w-full max-h-[80vh] overflow-auto">
                         <div className="p-6 border-b border-dark-700">
@@ -340,17 +380,58 @@ export default function ClausesPage() {
                                 </div>
                             </div>
 
+                            {/* Show existing obligation info if present */}
+                            {(() => {
+                                const existingObligation = getObligationForClause(selectedClause.id)
+                                if (existingObligation) {
+                                    return (
+                                        <div className="bg-primary-500/10 border border-primary-500/30 rounded-lg p-4 mb-6">
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <Target className="w-5 h-5 text-primary-400" />
+                                                <span className="font-medium text-white">Obligation Created</span>
+                                            </div>
+                                            <p className="text-dark-300 text-sm">
+                                                KPI: {existingObligation.kpi || 'Not specified'}<br />
+                                                Target: {existingObligation.target_value || 'Not specified'}<br />
+                                                Status: <span className={`${getComplianceBadge(existingObligation.compliance_status)} px-2 py-0.5 rounded text-xs`}>
+                                                    {existingObligation.compliance_status}
+                                                </span>
+                                            </p>
+                                        </div>
+                                    )
+                                }
+                                return null
+                            })()}
+
                             {/* Actions based on status */}
                             <div className="flex items-center gap-4 pt-4 border-t border-dark-700">
                                 {selectedClause.review_status === 'APPROVED' ? (
-                                    // Show "Create Obligation" for approved clauses
-                                    <button
-                                        onClick={() => setShowObligationModal(true)}
-                                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary-600 hover:bg-primary-500 rounded-lg text-white font-medium transition-colors"
-                                    >
-                                        <Target className="w-5 h-5" />
-                                        Create Obligation
-                                    </button>
+                                    // Check if obligation exists
+                                    (() => {
+                                        const existingObligation = getObligationForClause(selectedClause.id)
+                                        if (existingObligation) {
+                                            // Show "Upload Metric" for existing obligations
+                                            return (
+                                                <button
+                                                    onClick={() => openMetricUploadForExisting(existingObligation)}
+                                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-white font-medium transition-colors"
+                                                >
+                                                    <Upload className="w-5 h-5" />
+                                                    Upload Metric
+                                                </button>
+                                            )
+                                        }
+                                        // Show "Create Obligation" for clauses without obligations
+                                        return (
+                                            <button
+                                                onClick={() => setShowObligationModal(true)}
+                                                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary-600 hover:bg-primary-500 rounded-lg text-white font-medium transition-colors"
+                                            >
+                                                <Target className="w-5 h-5" />
+                                                Create Obligation
+                                            </button>
+                                        )
+                                    })()
                                 ) : (
                                     // Show review actions for unapproved clauses
                                     <>
@@ -470,33 +551,39 @@ export default function ClausesPage() {
                 </div>
             )}
 
-            {/* Optional Metric Upload Modal */}
-            {showMetricForm && obligationCreated && (
+            {/* Metric Upload Modal */}
+            {showMetricModal && currentObligation && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-8">
                     <div className="glass rounded-2xl max-w-lg w-full">
                         <div className="p-6 border-b border-dark-700">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                    <Check className="w-5 h-5 text-emerald-400" />
-                                    <h2 className="text-xl font-semibold text-white">Obligation Created!</h2>
+                                    <Upload className="w-5 h-5 text-emerald-400" />
+                                    <h2 className="text-xl font-semibold text-white">Upload Metric</h2>
                                 </div>
+                                <button
+                                    onClick={skipMetricUpload}
+                                    className="text-dark-400 hover:text-white"
+                                >
+                                    ✕
+                                </button>
                             </div>
                         </div>
 
                         <div className="p-6 space-y-4">
-                            <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-4">
-                                <p className="text-emerald-400 font-medium">{obligationCreated.kpi}</p>
+                            <div className="bg-primary-500/10 border border-primary-500/30 rounded-lg p-4">
+                                <p className="text-primary-400 font-medium">{currentObligation.kpi}</p>
                                 <p className="text-dark-400 text-sm mt-1">
-                                    Target: {obligationCreated.target_value || 'Not specified'}
+                                    Target: {currentObligation.target_value || 'Not specified'}
                                 </p>
                             </div>
 
                             <p className="text-dark-400 text-sm">
-                                Optionally, upload a current metric to calculate compliance now.
+                                Enter the current reported value for this KPI. Compliance will be calculated automatically.
                             </p>
 
                             <div>
-                                <label className="block text-dark-300 text-sm mb-1">Current Value</label>
+                                <label className="block text-dark-300 text-sm mb-1">Reported Value</label>
                                 <input
                                     type="text"
                                     value={metricForm.reported_value}
@@ -511,12 +598,12 @@ export default function ClausesPage() {
                                     onClick={skipMetricUpload}
                                     className="flex-1 px-4 py-3 bg-dark-700 hover:bg-dark-600 rounded-lg text-white font-medium transition-colors"
                                 >
-                                    Skip for Now
+                                    Skip
                                 </button>
                                 <button
                                     onClick={handleUploadMetric}
                                     disabled={uploadingMetric || !metricForm.reported_value}
-                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary-600 hover:bg-primary-500 disabled:opacity-50 rounded-lg text-white font-medium transition-colors"
+                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg text-white font-medium transition-colors"
                                 >
                                     {uploadingMetric ? (
                                         <RefreshCw className="w-5 h-5 animate-spin" />
