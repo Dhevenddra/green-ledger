@@ -14,6 +14,9 @@ import {
     Users,
     Building2,
     RefreshCw,
+    ThumbsUp,
+    ThumbsDown,
+    Clock,
 } from 'lucide-react'
 import { useData } from '../context/DataContext'
 
@@ -21,10 +24,22 @@ export default function DashboardPage() {
     const {
         portfolioSummary: summary,
         alerts,
+        clauseStats,
         loading,
         lastRefresh,
         refresh,
     } = useData()
+
+    // Get clause review status counts
+    const reviewStatus = clauseStats?.by_review_status || {}
+    const approvedCount = reviewStatus['APPROVED'] || 0
+    const rejectedCount = reviewStatus['REJECTED'] || 0
+    const pendingReviewCount = reviewStatus['REQUIRES_REVIEW'] || 0
+    const totalClauses = clauseStats?.total || summary?.clauses.total || 0
+
+    // Calculate review progress percentage
+    const reviewedCount = approvedCount + rejectedCount
+    const reviewProgress = totalClauses > 0 ? Math.round((reviewedCount / totalClauses) * 100) : 0
 
     const stats = [
         {
@@ -36,15 +51,15 @@ export default function DashboardPage() {
         },
         {
             label: 'ESG Clauses',
-            value: summary?.clauses.total || 0,
+            value: totalClauses,
             icon: TrendingUp,
             color: 'text-primary-400',
             bg: 'bg-primary-500/20',
         },
         {
-            label: 'Compliant',
-            value: summary?.compliance.compliant || 0,
-            icon: CheckCircle,
+            label: 'Approved',
+            value: approvedCount,
+            icon: ThumbsUp,
             color: 'text-emerald-400',
             bg: 'bg-emerald-500/20',
         },
@@ -60,21 +75,21 @@ export default function DashboardPage() {
     const categoryStats = [
         {
             label: 'Environmental',
-            value: summary?.clauses.environmental || 0,
+            value: clauseStats?.by_category?.['Environmental'] || summary?.clauses.environmental || 0,
             icon: Leaf,
             color: 'text-green-400',
             badge: 'badge-environmental',
         },
         {
             label: 'Social',
-            value: summary?.clauses.social || 0,
+            value: clauseStats?.by_category?.['Social'] || summary?.clauses.social || 0,
             icon: Users,
             color: 'text-blue-400',
             badge: 'badge-social',
         },
         {
             label: 'Governance',
-            value: summary?.clauses.governance || 0,
+            value: clauseStats?.by_category?.['Governance'] || summary?.clauses.governance || 0,
             icon: Building2,
             color: 'text-purple-400',
             badge: 'badge-governance',
@@ -129,9 +144,9 @@ export default function DashboardPage() {
                 })}
             </div>
 
-            {/* Compliance Rate */}
+            {/* Clause Review Status - THE FIX: Shows APPROVED, REJECTED, REQUIRES_REVIEW */}
             <div className="glass rounded-xl p-6">
-                <h2 className="text-xl font-semibold text-white mb-4">Compliance Overview</h2>
+                <h2 className="text-xl font-semibold text-white mb-4">Clause Review Status</h2>
                 <div className="flex items-center gap-8">
                     <div className="relative w-32 h-32">
                         <svg className="w-full h-full transform -rotate-90">
@@ -151,28 +166,42 @@ export default function DashboardPage() {
                                 stroke="currentColor"
                                 strokeWidth="12"
                                 fill="none"
-                                strokeDasharray={`${(summary?.compliance.compliance_rate || 0) * 3.52} 352`}
+                                strokeDasharray={`${reviewProgress * 3.52} 352`}
                                 className="text-primary-500"
                             />
                         </svg>
                         <div className="absolute inset-0 flex items-center justify-center">
                             <span className="text-2xl font-bold text-white">
-                                {summary?.compliance.compliance_rate || 0}%
+                                {reviewProgress}%
                             </span>
                         </div>
                     </div>
-                    <div className="space-y-3">
-                        <div className="flex items-center gap-3">
-                            <div className="w-3 h-3 rounded-full bg-emerald-500" />
-                            <span className="text-dark-300">Compliant: {summary?.compliance.compliant || 0}</span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <div className="w-3 h-3 rounded-full bg-red-500" />
-                            <span className="text-dark-300">Non-Compliant: {summary?.compliance.non_compliant || 0}</span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <div className="w-3 h-3 rounded-full bg-amber-500" />
-                            <span className="text-dark-300">Pending: {summary?.compliance.pending || 0}</span>
+                    <div className="flex-1">
+                        <p className="text-sm text-dark-400 mb-4">
+                            {reviewedCount} of {totalClauses} clauses reviewed
+                        </p>
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <ThumbsUp className="w-4 h-4 text-emerald-400" />
+                                    <span className="text-dark-300">Approved</span>
+                                </div>
+                                <span className="text-xl font-bold text-emerald-400">{approvedCount}</span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <ThumbsDown className="w-4 h-4 text-red-400" />
+                                    <span className="text-dark-300">Rejected</span>
+                                </div>
+                                <span className="text-xl font-bold text-red-400">{rejectedCount}</span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <Clock className="w-4 h-4 text-amber-400" />
+                                    <span className="text-dark-300">Pending Review</span>
+                                </div>
+                                <span className="text-xl font-bold text-amber-400">{pendingReviewCount}</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -196,6 +225,57 @@ export default function DashboardPage() {
                     )
                 })}
             </div>
+
+            {/* Compliance Overview - For Obligations (separate from clause review) */}
+            {(summary?.compliance.compliant > 0 || summary?.compliance.non_compliant > 0 || summary?.compliance.pending > 0) && (
+                <div className="glass rounded-xl p-6">
+                    <h2 className="text-xl font-semibold text-white mb-4">Obligation Compliance</h2>
+                    <div className="flex items-center gap-8">
+                        <div className="relative w-32 h-32">
+                            <svg className="w-full h-full transform -rotate-90">
+                                <circle
+                                    cx="64"
+                                    cy="64"
+                                    r="56"
+                                    stroke="currentColor"
+                                    strokeWidth="12"
+                                    fill="none"
+                                    className="text-dark-700"
+                                />
+                                <circle
+                                    cx="64"
+                                    cy="64"
+                                    r="56"
+                                    stroke="currentColor"
+                                    strokeWidth="12"
+                                    fill="none"
+                                    strokeDasharray={`${(summary?.compliance.compliance_rate || 0) * 3.52} 352`}
+                                    className="text-primary-500"
+                                />
+                            </svg>
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <span className="text-2xl font-bold text-white">
+                                    {summary?.compliance.compliance_rate || 0}%
+                                </span>
+                            </div>
+                        </div>
+                        <div className="space-y-3">
+                            <div className="flex items-center gap-3">
+                                <div className="w-3 h-3 rounded-full bg-emerald-500" />
+                                <span className="text-dark-300">Compliant: {summary?.compliance.compliant || 0}</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <div className="w-3 h-3 rounded-full bg-red-500" />
+                                <span className="text-dark-300">Non-Compliant: {summary?.compliance.non_compliant || 0}</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <div className="w-3 h-3 rounded-full bg-amber-500" />
+                                <span className="text-dark-300">Pending: {summary?.compliance.pending || 0}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Recent Alerts */}
             {alerts.length > 0 && (
