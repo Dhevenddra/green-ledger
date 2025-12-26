@@ -2,6 +2,7 @@
  * ESG Clauses Page
  * 
  * Lists all extracted ESG clauses with filtering and review options.
+ * Triggers global data refresh after review actions.
  */
 import React, { useEffect, useState } from 'react'
 import {
@@ -13,8 +14,10 @@ import {
     Eye,
     ThumbsUp,
     ThumbsDown,
+    RefreshCw,
 } from 'lucide-react'
 import { clausesApi } from '../services/api'
+import { useData } from '../context/DataContext'
 
 interface Clause {
     id: number
@@ -29,8 +32,10 @@ interface Clause {
 }
 
 export default function ClausesPage() {
+    const { refresh: globalRefresh } = useData()
     const [clauses, setClauses] = useState<Clause[]>([])
     const [loading, setLoading] = useState(true)
+    const [reviewLoading, setReviewLoading] = useState(false)
     const [filter, setFilter] = useState({
         category: '',
         review_status: '',
@@ -56,12 +61,17 @@ export default function ClausesPage() {
     }
 
     const handleReview = async (clauseId: number, status: string) => {
+        setReviewLoading(true)
         try {
             await clausesApi.review(clauseId, status)
             await loadClauses()
             setSelectedClause(null)
+            // Trigger global refresh so Dashboard and other pages update
+            await globalRefresh()
         } catch (error) {
             console.error('Failed to review clause:', error)
+        } finally {
+            setReviewLoading(false)
         }
     }
 
@@ -99,9 +109,19 @@ export default function ClausesPage() {
                         Review and verify extracted ESG obligations
                     </p>
                 </div>
-                <div className="text-right">
-                    <p className="text-2xl font-bold text-white">{clauses.length}</p>
-                    <p className="text-dark-400 text-sm">clauses extracted</p>
+                <div className="flex items-center gap-4">
+                    <button
+                        onClick={loadClauses}
+                        disabled={loading}
+                        className="flex items-center gap-2 px-4 py-2 bg-dark-800 hover:bg-dark-700 disabled:opacity-50 rounded-lg text-white transition-colors"
+                    >
+                        <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                        Refresh
+                    </button>
+                    <div className="text-right">
+                        <p className="text-2xl font-bold text-white">{clauses.length}</p>
+                        <p className="text-dark-400 text-sm">clauses extracted</p>
+                    </div>
                 </div>
             </div>
 
@@ -162,8 +182,8 @@ export default function ClausesPage() {
                                             {clause.category}
                                         </span>
                                         <span className={`px-3 py-1 rounded-full text-xs ${clause.review_status === 'APPROVED' ? 'badge-compliant' :
-                                                clause.review_status === 'REJECTED' ? 'badge-non-compliant' :
-                                                    'badge-pending'
+                                            clause.review_status === 'REJECTED' ? 'badge-non-compliant' :
+                                                'badge-pending'
                                             }`}>
                                             {clause.review_status}
                                         </span>
@@ -243,16 +263,26 @@ export default function ClausesPage() {
                             <div className="flex items-center gap-4 pt-4 border-t border-dark-700">
                                 <button
                                     onClick={() => handleReview(selectedClause.id, 'APPROVED')}
-                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-white font-medium transition-colors"
+                                    disabled={reviewLoading}
+                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg text-white font-medium transition-colors"
                                 >
-                                    <ThumbsUp className="w-5 h-5" />
+                                    {reviewLoading ? (
+                                        <RefreshCw className="w-5 h-5 animate-spin" />
+                                    ) : (
+                                        <ThumbsUp className="w-5 h-5" />
+                                    )}
                                     Approve
                                 </button>
                                 <button
                                     onClick={() => handleReview(selectedClause.id, 'REJECTED')}
-                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-500 rounded-lg text-white font-medium transition-colors"
+                                    disabled={reviewLoading}
+                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-500 disabled:opacity-50 rounded-lg text-white font-medium transition-colors"
                                 >
-                                    <ThumbsDown className="w-5 h-5" />
+                                    {reviewLoading ? (
+                                        <RefreshCw className="w-5 h-5 animate-spin" />
+                                    ) : (
+                                        <ThumbsDown className="w-5 h-5" />
+                                    )}
                                     Reject
                                 </button>
                             </div>

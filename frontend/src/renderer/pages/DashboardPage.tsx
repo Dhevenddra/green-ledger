@@ -2,60 +2,29 @@
  * Dashboard Page
  * 
  * Main overview of ESG obligations and compliance status.
+ * Uses global DataContext for real-time sync with other pages.
  */
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import {
     FileText,
     CheckCircle,
     AlertTriangle,
-    Clock,
     TrendingUp,
     Leaf,
     Users,
     Building2,
+    RefreshCw,
 } from 'lucide-react'
-import { portfolioApi, complianceApi } from '../services/api'
-
-interface PortfolioSummary {
-    documents: { total: number; processed: number; pending: number }
-    clauses: { total: number; environmental: number; social: number; governance: number }
-    compliance: { compliant: number; non_compliant: number; pending: number; compliance_rate: number }
-    alerts: { active: number }
-}
+import { useData } from '../context/DataContext'
 
 export default function DashboardPage() {
-    const [summary, setSummary] = useState<PortfolioSummary | null>(null)
-    const [alerts, setAlerts] = useState<any[]>([])
-    const [loading, setLoading] = useState(true)
-
-    useEffect(() => {
-        loadData()
-    }, [])
-
-    const loadData = async () => {
-        try {
-            const [summaryData, alertsData] = await Promise.all([
-                portfolioApi.summary(),
-                complianceApi.alerts(),
-            ])
-            setSummary(summaryData)
-            setAlerts(alertsData.alerts || [])
-        } catch (error) {
-            console.error('Failed to load dashboard data:', error)
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center h-64">
-                <div className="loading-pulse">
-                    <Leaf className="w-12 h-12 text-primary-500" />
-                </div>
-            </div>
-        )
-    }
+    const {
+        portfolioSummary: summary,
+        alerts,
+        loading,
+        lastRefresh,
+        refresh,
+    } = useData()
 
     const stats = [
         {
@@ -114,12 +83,29 @@ export default function DashboardPage() {
 
     return (
         <div className="space-y-8 animate-fade-in">
-            {/* Header */}
-            <div>
-                <h1 className="text-3xl font-bold text-white">ESG Dashboard</h1>
-                <p className="text-dark-400 mt-1">
-                    Track and verify sustainability obligations across your loan portfolio
-                </p>
+            {/* Header with Refresh */}
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-3xl font-bold text-white">ESG Dashboard</h1>
+                    <p className="text-dark-400 mt-1">
+                        Track and verify sustainability obligations across your loan portfolio
+                    </p>
+                </div>
+                <div className="flex items-center gap-4">
+                    {lastRefresh && (
+                        <span className="text-dark-500 text-sm">
+                            Last updated: {lastRefresh.toLocaleTimeString()}
+                        </span>
+                    )}
+                    <button
+                        onClick={refresh}
+                        disabled={loading}
+                        className="flex items-center gap-2 px-4 py-2 bg-dark-800 hover:bg-dark-700 disabled:opacity-50 rounded-lg text-white transition-colors"
+                    >
+                        <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                        Refresh
+                    </button>
+                </div>
             </div>
 
             {/* Main Stats */}
@@ -223,8 +209,8 @@ export default function DashboardPage() {
                             >
                                 <div className="flex items-center gap-3">
                                     <AlertTriangle className={`w-5 h-5 ${alert.alert_type === 'breach' ? 'text-red-400' :
-                                            alert.alert_type === 'deadline' ? 'text-amber-400' :
-                                                'text-blue-400'
+                                        alert.alert_type === 'deadline' ? 'text-amber-400' :
+                                            'text-blue-400'
                                         }`} />
                                     <div>
                                         <p className="text-white">{alert.message}</p>
@@ -234,8 +220,8 @@ export default function DashboardPage() {
                                     </div>
                                 </div>
                                 <span className={`px-3 py-1 rounded-full text-xs ${alert.alert_type === 'breach' ? 'badge-non-compliant' :
-                                        alert.alert_type === 'deadline' ? 'badge-pending' :
-                                            'badge-missing'
+                                    alert.alert_type === 'deadline' ? 'badge-pending' :
+                                        'badge-missing'
                                     }`}>
                                     {alert.alert_type}
                                 </span>
