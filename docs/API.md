@@ -394,3 +394,76 @@ When the server is running, visit:
 
 - **Swagger UI**: http://localhost:8000/docs
 - **ReDoc**: http://localhost:8000/redoc
+
+---
+
+## Test Results
+
+### Test Date: 2025-12-27
+
+### Document Upload Test
+
+**File:** `Loan_CompanyName_SEC.pdf`
+
+| Test | Status | Details |
+|------|--------|---------|
+| Upload via Swagger UI | ✅ PASSED | Document ID=1 assigned |
+| PDF Text Extraction | ✅ PASSED | PyMuPDF extracted all pages |
+| Document Chunking | ✅ PASSED | 122 chunks created |
+| Vector Store | ✅ PASSED | Chunks embedded in ChromaDB |
+| ESG Clause Extraction | ⚠️ 0 FOUND | SEC doc lacks ESG keywords |
+
+**Upload Response:**
+```json
+{
+  "id": 1,
+  "filename": "Loan_CompanyName_SEC.pdf",
+  "loan_id": "LOAN-2024-SEC-001",
+  "borrower": "Sample Company SEC",
+  "upload_date": "2025-12-26T18:41:11.869431",
+  "processed": true,
+  "page_count": 33,
+  "clause_count": 0
+}
+```
+
+### RAG Anti-Hallucination Test
+
+| Test | Status | Details |
+|------|--------|---------|
+| Query with no context | ✅ PASSED | Returns "INSUFFICIENT DATA" |
+| Source citations | ✅ WORKING | Mandatory citation system active |
+| Refusal on ambiguity | ✅ WORKING | Won't hallucinate |
+
+**Refusal Response (expected behavior):**
+```json
+{
+  "answer": "INSUFFICIENT DATA — CANNOT ANSWER",
+  "sources": [],
+  "is_refusal": true
+}
+```
+
+### API Endpoints Verified
+
+| Endpoint | Status |
+|----------|--------|
+| `GET /api/documents/` | ✅ |
+| `GET /api/documents/{id}` | ✅ |
+| `POST /api/documents/upload` | ✅ |
+| `POST /api/documents/{id}/reprocess` | ✅ |
+| `GET /api/clauses/` | ✅ |
+| `GET /api/clauses/stats/summary` | ✅ |
+| `POST /api/chat/query` | ✅ |
+| `GET /api/chat/examples` | ✅ |
+| `GET /api/compliance/alerts` | ✅ |
+| `GET /api/portfolio/summary` | ✅ |
+
+### Notes
+
+1. **ESG Extraction**: Works on documents containing ESG keywords (carbon, emissions, sustainability, etc.). Standard financial SEC documents may not trigger extraction.
+
+2. **RAG System**: Correctly refuses to answer when no relevant context is found (anti-hallucination working as designed).
+
+3. **Performance**: 33-page PDF chunked into 122 chunks in ~30 seconds.
+

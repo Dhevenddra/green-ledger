@@ -169,8 +169,12 @@ class LegalChunker:
         chunks = []
         current_pos = 0
         current_index = start_index
+        max_chunks = 1000  # Safeguard against infinite loops
         
-        while current_pos < len(text):
+        # Ensure overlap is smaller than chunk_size
+        safe_overlap = min(self.chunk_overlap, self.chunk_size // 4)
+        
+        while current_pos < len(text) and len(chunks) < max_chunks:
             end_pos = min(current_pos + self.chunk_size, len(text))
             
             # Try to break at sentence boundary
@@ -188,10 +192,11 @@ class LegalChunker:
                 })
                 current_index += 1
             
-            # Move with overlap
-            current_pos = end_pos - self.chunk_overlap
-            if current_pos <= 0:
-                current_pos = end_pos
+            # Move forward - ensure we always advance to prevent infinite loop
+            next_pos = end_pos - safe_overlap
+            if next_pos <= current_pos:
+                next_pos = current_pos + self.chunk_size // 2
+            current_pos = next_pos
         
         return chunks
 
