@@ -10,6 +10,8 @@ import { spawn, ChildProcess } from 'child_process'
 let mainWindow: BrowserWindow | null = null
 let backendProcess: ChildProcess | null = null
 
+const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
+
 function createWindow() {
     mainWindow = new BrowserWindow({
         width: 1400,
@@ -38,7 +40,7 @@ function createWindow() {
     })
 
     // Load the app
-    if (process.env.NODE_ENV === 'development') {
+    if (isDev) {
         mainWindow.loadURL('http://localhost:5173')
         mainWindow.webContents.openDevTools()
     } else {
@@ -51,7 +53,14 @@ function createWindow() {
 }
 
 function startBackend() {
-    // Start Python backend
+    // In development, backend runs separately via `python run.py`
+    if (isDev) {
+        console.log('🔧 Development mode: Backend should be running separately')
+        console.log('   Run: cd backend && python run.py')
+        return
+    }
+
+    // In production, start Python backend
     const backendPath = join(__dirname, '../../backend')
     backendProcess = spawn('python', ['run.py'], {
         cwd: backendPath,
@@ -74,8 +83,10 @@ function stopBackend() {
 app.whenReady().then(() => {
     startBackend()
 
-    // Wait for backend to start
-    setTimeout(createWindow, 2000)
+    // In dev, create window immediately (backend already running)
+    // In prod, wait for backend to start
+    const delay = isDev ? 500 : 2000
+    setTimeout(createWindow, delay)
 
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {
