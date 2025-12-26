@@ -1,0 +1,172 @@
+/**
+ * API Service
+ * 
+ * Handles all communication with the FastAPI backend.
+ */
+import axios from 'axios'
+
+const API_BASE = 'http://localhost:8000/api'
+
+const api = axios.create({
+    baseURL: API_BASE,
+    timeout: 30000,
+    headers: {
+        'Content-Type': 'application/json',
+    },
+})
+
+// Documents API
+export const documentsApi = {
+    upload: async (file: File, loanId?: string, borrower?: string) => {
+        const formData = new FormData()
+        formData.append('file', file)
+        if (loanId) formData.append('loan_id', loanId)
+        if (borrower) formData.append('borrower', borrower)
+
+        const response = await api.post('/documents/upload', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        })
+        return response.data
+    },
+
+    list: async () => {
+        const response = await api.get('/documents/')
+        return response.data
+    },
+
+    get: async (id: number) => {
+        const response = await api.get(`/documents/${id}`)
+        return response.data
+    },
+
+    delete: async (id: number) => {
+        const response = await api.delete(`/documents/${id}`)
+        return response.data
+    },
+
+    reprocess: async (id: number) => {
+        const response = await api.post(`/documents/${id}/reprocess`)
+        return response.data
+    },
+}
+
+// Clauses API
+export const clausesApi = {
+    list: async (params?: {
+        document_id?: number
+        category?: string
+        review_status?: string
+        min_confidence?: number
+    }) => {
+        const response = await api.get('/clauses/', { params })
+        return response.data
+    },
+
+    get: async (id: number) => {
+        const response = await api.get(`/clauses/${id}`)
+        return response.data
+    },
+
+    review: async (id: number, status: string) => {
+        const response = await api.patch(`/clauses/${id}/review`, {
+            review_status: status,
+        })
+        return response.data
+    },
+
+    stats: async (documentId?: number) => {
+        const response = await api.get('/clauses/stats/summary', {
+            params: { document_id: documentId },
+        })
+        return response.data
+    },
+}
+
+// Chat API
+export const chatApi = {
+    query: async (question: string, loanId?: string, category?: string) => {
+        const response = await api.post('/chat/query', {
+            question,
+            loan_id: loanId,
+            category,
+        })
+        return response.data
+    },
+
+    examples: async () => {
+        const response = await api.get('/chat/examples')
+        return response.data
+    },
+}
+
+// Compliance API
+export const complianceApi = {
+    obligations: async (loanId?: string, status?: string) => {
+        const response = await api.get('/compliance/obligations', {
+            params: { loan_id: loanId, status },
+        })
+        return response.data
+    },
+
+    uploadMetric: async (data: {
+        obligation_id: number
+        metric_name: string
+        reported_value: string
+        report_date: string
+    }) => {
+        const response = await api.post('/compliance/metrics', data)
+        return response.data
+    },
+
+    uploadMetricsCsv: async (file: File) => {
+        const formData = new FormData()
+        formData.append('file', file)
+
+        const response = await api.post('/compliance/metrics/csv', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        })
+        return response.data
+    },
+
+    alerts: async (includeResolved = false) => {
+        const response = await api.get('/compliance/alerts', {
+            params: { include_resolved: includeResolved },
+        })
+        return response.data
+    },
+
+    resolveAlert: async (id: number) => {
+        const response = await api.patch(`/compliance/alerts/${id}/resolve`)
+        return response.data
+    },
+}
+
+// Portfolio API
+export const portfolioApi = {
+    summary: async () => {
+        const response = await api.get('/portfolio/summary')
+        return response.data
+    },
+
+    byLoan: async () => {
+        const response = await api.get('/portfolio/by-loan')
+        return response.data
+    },
+
+    riskSummary: async () => {
+        const response = await api.get('/portfolio/risk-summary')
+        return response.data
+    },
+}
+
+// Health check
+export const healthCheck = async () => {
+    try {
+        const response = await api.get('/health')
+        return response.data
+    } catch {
+        return { status: 'offline' }
+    }
+}
+
+export default api

@@ -1,0 +1,172 @@
+[SYNTHETIC DOCUMENT - FOR DEMONSTRATION PURPOSES ONLY]
+
+================================================================================
+                    SUSTAINABILITY-LINKED LOAN AGREEMENT
+================================================================================
+
+Dated: January 15, 2024
+
+PARTIES:
+
+LENDER: Green Finance Bank PLC ("the Lender")
+BORROWER: EcoTech Manufacturing Ltd ("the Borrower")
+
+LOAN DETAILS:
+
+Facility Amount: USD 50,000,000
+Loan ID: LOAN-2024-001
+Term: 5 years
+Interest Rate: SOFR + 2.50% (subject to ESG Margin Ratchet)
+
+================================================================================
+                         ARTICLE 5: ESG COVENANTS
+================================================================================
+
+5.1 ENVIRONMENTAL COVENANTS
+
+5.1.1 Carbon Emissions Target
+
+The Borrower shall reduce its Scope 1 and Scope 2 greenhouse gas emissions by 
+at least 30% by December 31, 2027, measured against the 2023 baseline of 
+60,000 tonnes CO2 equivalent.
+
+[SYNTHETIC_ESG: Environmental, Target, KPI: Carbon Emissions Reduction 30%, 
+Deadline: 2027-12-31]
+
+5.1.2 Renewable Energy
+
+The Borrower commits to sourcing at least 50% of its operational energy 
+requirements from renewable sources by December 31, 2025.
+
+[SYNTHETIC_ESG: Environmental, Target, KPI: Renewable Energy 50%, 
+Deadline: 2025-12-31]
+
+5.1.3 Environmental Reporting
+
+The Borrower shall provide the Lender with an annual Environmental Performance 
+Report within 90 days of each fiscal year end, prepared in accordance with 
+the Task Force on Climate-Related Financial Disclosures (TCFD) framework.
+
+[SYNTHETIC_ESG: Environmental, Reporting, Frequency: Annual, 
+Framework: TCFD]
+
+================================================================================
+
+5.2 SOCIAL COVENANTS
+
+5.2.1 Workforce Diversity
+
+The Borrower shall maintain a minimum of 30% gender diversity across all 
+management positions by December 31, 2025.
+
+[SYNTHETIC_ESG: Social, Target, KPI: Gender Diversity 30%, 
+Deadline: 2025-12-31]
+
+5.2.2 Health and Safety
+
+The Borrower shall maintain a Lost Time Injury Frequency Rate (LTIFR) of 
+less than 1.0 per million hours worked.
+
+[SYNTHETIC_ESG: Social, Target, KPI: LTIFR < 1.0]
+
+5.2.3 Supply Chain Standards
+
+The Borrower shall ensure that all Tier 1 suppliers comply with the 
+Borrower's Supplier Code of Conduct, which includes prohibitions on 
+child labor and forced labor.
+
+[SYNTHETIC_ESG: Social, Restriction, Supply Chain]
+
+================================================================================
+
+5.3 GOVERNANCE COVENANTS
+
+5.3.1 Board Composition
+
+The Borrower shall maintain at least 2 independent directors with ESG 
+expertise on its Board of Directors.
+
+[SYNTHETIC_ESG: Governance, Requirement, Board Structure]
+
+5.3.2 ESG Audit
+
+The Borrower shall engage an independent third-party auditor to verify 
+ESG performance metrics annually. The audit report shall be provided to 
+the Lender within 120 days of fiscal year end.
+
+[SYNTHETIC_ESG: Governance, Reporting, Frequency: Annual, 
+Deadline: 120 days after FYE]
+
+5.3.3 Sustainability Committee
+
+The Borrower shall establish and maintain a Board-level Sustainability 
+Committee responsible for oversight of ESG matters.
+
+[SYNTHETIC_ESG: Governance, Requirement]
+
+================================================================================
+                       ARTICLE 6: ESG MARGIN RATCHET
+================================================================================
+
+6.1 Margin Adjustments
+
+The Interest Margin shall be adjusted as follows based on the Borrower's 
+performance against the ESG KPIs:
+
+(a) If the Borrower achieves ALL ESG Targets for the relevant Measurement 
+    Period: Interest Margin reduced by 0.10%
+
+(b) If the Borrower achieves at least 75% of ESG Targets: No adjustment
+
+(c) If the Borrower achieves less than 75% of ESG Targets: Interest 
+    Margin increased by 0.15%
+
+[SYNTHETIC_ESG: Governance, Penalty, ESG Margin Ratchet +/- basis points]
+
+================================================================================
+                    ARTICLE 7: REPORTING REQUIREMENTS
+================================================================================
+
+7.1 Quarterly ESG Updates
+
+The Borrower shall provide quarterly updates on ESG KPI progress within 
+45 days of each quarter end.
+
+[SYNTHETIC_ESG: Governance, Reporting, Frequency: Quarterly]
+
+7.2 Annual Sustainability Report
+
+The Borrower shall publish an annual Sustainability Report aligned with 
+the Global Reporting Initiative (GRI) Standards.
+
+[SYNTHETIC_ESG: Governance, Reporting, Frequency: Annual, Framework: GRI]
+
+7.3 Materiality Assessment
+
+The Borrower shall conduct a materiality assessment every two years to 
+identify and prioritize ESG risks and opportunities.
+
+[SYNTHETIC_ESG: Governance, Reporting, Frequency: Biennial]
+
+================================================================================
+                         ARTICLE 8: BREACH PROVISIONS
+================================================================================
+
+8.1 ESG Default Events
+
+The following shall constitute Events of Default under this Agreement:
+
+(a) Failure to achieve the Carbon Emissions Target by more than 20% 
+    variance from the required trajectory
+
+(b) Failure to provide required ESG reports for two consecutive 
+    reporting periods
+
+(c) Material misrepresentation in any ESG disclosure
+
+================================================================================
+                              END OF DOCUMENT
+================================================================================
+
+[SYNTHETIC DOCUMENT - FOR DEMONSTRATION PURPOSES ONLY]
+This document contains clearly labeled synthetic ESG clauses for demo purposes.

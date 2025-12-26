@@ -1,0 +1,27 @@
+# Core dependencies
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.5.3
+pydantic-settings==2.1.0
+python-multipart==0.0.6
+
+# Database
+sqlalchemy==2.0.25
+aiosqlite==0.19.0
+
+# PDF Processing
+pymupdf==1.23.8
+
+# Vector DB & Embeddings
+chromadb==0.4.22
+sentence-transformers==2.2.2
+
+# LLM Integration
+langchain==0.1.0
+langchain-community==0.0.10
+ollama==0.1.6
+
+# Utilities
+python-dotenv==1.0.0
+pandas==2.1.4
+numpy==1.26.3

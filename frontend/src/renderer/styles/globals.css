@@ -1,0 +1,122 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Glass effect */
+.glass {
+  background: rgba(30, 41, 59, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(71, 85, 105, 0.5);
+}
+
+/* Card hover effect */
+.card-hover {
+  transition: all 0.2s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 40px -15px rgba(16, 185, 129, 0.3);
+}
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Status badges */
+.badge-compliant {
+  @apply bg-emerald-500/20 text-emerald-400 border border-emerald-500/30;
+}
+
+.badge-non-compliant {
+  @apply bg-red-500/20 text-red-400 border border-red-500/30;
+}
+
+.badge-pending {
+  @apply bg-amber-500/20 text-amber-400 border border-amber-500/30;
+}
+
+.badge-missing {
+  @apply bg-slate-500/20 text-slate-400 border border-slate-500/30;
+}
+
+/* Category badges */
+.badge-environmental {
+  @apply bg-green-500/20 text-green-400 border border-green-500/30;
+}
+
+.badge-social {
+  @apply bg-blue-500/20 text-blue-400 border border-blue-500/30;
+}
+
+.badge-governance {
+  @apply bg-purple-500/20 text-purple-400 border border-purple-500/30;
+}
+
+/* Confidence indicator */
+.confidence-high {
+  @apply text-emerald-400;
+}
+
+.confidence-medium {
+  @apply text-amber-400;
+}
+
+.confidence-low {
+  @apply text-red-400;
+}
+
+/* Loading pulse */
+@keyframes pulse-green {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.loading-pulse {
+  animation: pulse-green 2s ease-in-out infinite;
+}
+
+/* Chat bubble */
+.chat-bubble {
+  @apply rounded-2xl p-4 max-w-[80%];
+}
+
+.chat-bubble-user {
+  @apply bg-primary-600 text-white ml-auto;
+}
+
+.chat-bubble-assistant {
+  @apply bg-dark-800 text-white;
+}
+
+/* Source citation */
+.source-citation {
+  @apply text-xs bg-dark-700/50 px-2 py-1 rounded border border-dark-600;
+}
