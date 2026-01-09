@@ -119,7 +119,15 @@ export const complianceApi = {
         frequency?: string
         penalty?: string
     }) => {
-        const response = await api.post('/compliance/obligations', data)
+        // Filter out empty strings and undefined values
+        const cleanData: Record<string, unknown> = { clause_id: data.clause_id }
+        if (data.kpi) cleanData.kpi = data.kpi
+        if (data.target_value) cleanData.target_value = data.target_value
+        if (data.deadline) cleanData.deadline = data.deadline
+        if (data.frequency) cleanData.frequency = data.frequency
+        if (data.penalty) cleanData.penalty = data.penalty
+
+        const response = await api.post('/compliance/obligations', cleanData)
         return response.data
     },
 
