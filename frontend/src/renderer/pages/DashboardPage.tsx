@@ -4,7 +4,7 @@
  * Main overview of ESG obligations and compliance status.
  * Uses global DataContext for real-time sync with other pages.
  */
-import React from 'react'
+import React, { useState } from 'react'
 import {
     FileText,
     CheckCircle,
@@ -17,8 +17,10 @@ import {
     ThumbsUp,
     ThumbsDown,
     Clock,
+    Trash2,
 } from 'lucide-react'
 import { useData } from '../context/DataContext'
+import { documentsApi } from '../services/api'
 
 export default function DashboardPage() {
     const {
@@ -29,6 +31,26 @@ export default function DashboardPage() {
         lastRefresh,
         refresh,
     } = useData()
+
+    const [resetting, setResetting] = useState(false)
+
+    const handleReset = async () => {
+        if (!confirm('⚠️ This will DELETE ALL DATA:\n\n• All documents\n• All ESG clauses\n• All obligations\n• All metrics\n• All alerts\n\nThis cannot be undone. Continue?')) {
+            return
+        }
+
+        setResetting(true)
+        try {
+            await documentsApi.resetAll()
+            alert('✅ All data has been reset!')
+            await refresh()
+        } catch (error) {
+            console.error('Reset failed:', error)
+            alert('Reset failed. Check console for details.')
+        } finally {
+            setResetting(false)
+        }
+    }
 
     // Get clause review status counts
     const reviewStatus = clauseStats?.by_review_status || {}
@@ -119,6 +141,14 @@ export default function DashboardPage() {
                     >
                         <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                         Refresh
+                    </button>
+                    <button
+                        onClick={handleReset}
+                        disabled={resetting}
+                        className="flex items-center gap-2 px-4 py-2 bg-red-900/50 hover:bg-red-800/50 disabled:opacity-50 rounded-lg text-red-300 transition-colors"
+                    >
+                        <Trash2 className={`w-4 h-4 ${resetting ? 'animate-spin' : ''}`} />
+                        Reset All
                     </button>
                 </div>
             </div>

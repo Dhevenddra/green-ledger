@@ -197,3 +197,80 @@ async def reprocess_document(
     background_tasks.add_task(process_document, doc.id)
     
     return {"status": "reprocessing", "document_id": document_id}
+
+
+@router.post("/reset-all")
+async def reset_all_data(
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Complete reset - delete all data from the system.
+    
+    This will delete:
+    - All documents and files
+    - All document chunks
+    - All ESG clauses
+    - All obligations
+    - All metrics
+    - All alerts
+    - All vector embeddings
+    
+    USE WITH CAUTION - this cannot be undone!
+    """
+    from app.db.models import DocumentChunk, ESGClause, Obligation, Metric, Alert
+    from app.core.rag.vectorstore import reset_vector_store
+    
+    try:
+        # Delete all alerts
+        await db.execute(select(Alert).execution_options(synchronize_session="fetch"))
+        result = await db.execute(select(Alert))
+        for alert in result.scalars().all():
+            await db.delete(alert)
+        
+        # Delete all metrics
+        result = await db.execute(select(Metric))
+        for metric in result.scalars().all():
+            await db.delete(metric)
+        
+        # Delete all obligations
+        result = await db.execute(select(Obligation))
+        for obl in result.scalars().all():
+            await db.delete(obl)
+        
+        # Delete all clauses
+        result = await db.execute(select(ESGClause))
+        for clause in result.scalars().all():
+            await db.delete(clause)
+        
+        # Delete all chunks
+        result = await db.execute(select(DocumentChunk))
+        for chunk in result.scalars().all():
+            await db.delete(chunk)
+        
+        # Delete all documents and their files
+        result = await db.execute(select(Document))
+        documents = result.scalars().all()
+        for doc in documents:
+            if os.path.exists(doc.filepath):
+                try:
+                    os.remove(doc.filepath)
+                except:
+                    pass
+            await db.delete(doc)
+        
+        await db.commit()
+        
+        # Reset vector store
+        await reset_vector_store()
+        
+        return {
+            "status": "reset_complete",
+            "message": "All data has been deleted",
+            "deleted": {
+                "documents": len(documents),
+            }
+        }
+        
+    except Exception as e:
+        await db.rollback()
+        raise HTTPException(status_code=500, detail=f"Reset failed: {str(e)}")

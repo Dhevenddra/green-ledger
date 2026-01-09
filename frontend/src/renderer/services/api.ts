@@ -48,6 +48,11 @@ export const documentsApi = {
         const response = await api.post(`/documents/${id}/reprocess`)
         return response.data
     },
+
+    resetAll: async () => {
+        const response = await api.post('/documents/reset-all')
+        return response.data
+    },
 }
 
 // Clauses API

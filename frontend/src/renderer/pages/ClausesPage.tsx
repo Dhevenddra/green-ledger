@@ -41,6 +41,7 @@ interface Obligation {
     kpi: string
     target_value: string
     compliance_status: string
+    has_metric?: boolean  // Track if metric already uploaded
 }
 
 export default function ClausesPage() {
@@ -380,15 +381,21 @@ export default function ClausesPage() {
                                 </div>
                             </div>
 
-                            {/* Show existing obligation info if present */}
+                            {/* Show existing obligation info if present - with demo badge */}
                             {(() => {
                                 const existingObligation = getObligationForClause(selectedClause.id)
                                 if (existingObligation) {
+                                    const hasMetric = existingObligation.compliance_status !== 'PENDING' && existingObligation.compliance_status !== 'DATA_MISSING'
                                     return (
                                         <div className="bg-primary-500/10 border border-primary-500/30 rounded-lg p-4 mb-6">
-                                            <div className="flex items-center gap-2 mb-2">
-                                                <Target className="w-5 h-5 text-primary-400" />
-                                                <span className="font-medium text-white">Obligation Created</span>
+                                            <div className="flex items-center justify-between mb-2">
+                                                <div className="flex items-center gap-2">
+                                                    <Target className="w-5 h-5 text-primary-400" />
+                                                    <span className="font-medium text-white">Obligation Created</span>
+                                                </div>
+                                                <span className="text-xs bg-amber-500/20 text-amber-300 px-2 py-1 rounded">
+                                                    🧪 Demo Feature
+                                                </span>
                                             </div>
                                             <p className="text-dark-300 text-sm">
                                                 KPI: {existingObligation.kpi || 'Not specified'}<br />
@@ -396,6 +403,7 @@ export default function ClausesPage() {
                                                 Status: <span className={`${getComplianceBadge(existingObligation.compliance_status)} px-2 py-0.5 rounded text-xs`}>
                                                     {existingObligation.compliance_status}
                                                 </span>
+                                                {hasMetric && <span className="ml-2 text-emerald-400">✓ Metric uploaded</span>}
                                             </p>
                                         </div>
                                     )
@@ -410,14 +418,25 @@ export default function ClausesPage() {
                                     (() => {
                                         const existingObligation = getObligationForClause(selectedClause.id)
                                         if (existingObligation) {
-                                            // Show "Upload Metric" for existing obligations
+                                            // Check if already has a metric (not PENDING or DATA_MISSING)
+                                            const hasMetric = existingObligation.compliance_status !== 'PENDING' && existingObligation.compliance_status !== 'DATA_MISSING'
+                                            if (hasMetric) {
+                                                // Already complete
+                                                return (
+                                                    <div className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500/20 rounded-lg text-emerald-400 font-medium">
+                                                        <Check className="w-5 h-5" />
+                                                        Workflow Complete
+                                                    </div>
+                                                )
+                                            }
+                                            // Show "Upload Metric" for existing obligations without metric
                                             return (
                                                 <button
                                                     onClick={() => openMetricUploadForExisting(existingObligation)}
                                                     className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-white font-medium transition-colors"
                                                 >
                                                     <Upload className="w-5 h-5" />
-                                                    Upload Metric
+                                                    Upload Metric 🧪
                                                 </button>
                                             )
                                         }
@@ -428,7 +447,7 @@ export default function ClausesPage() {
                                                 className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary-600 hover:bg-primary-500 rounded-lg text-white font-medium transition-colors"
                                             >
                                                 <Target className="w-5 h-5" />
-                                                Create Obligation
+                                                Create Obligation 🧪
                                             </button>
                                         )
                                     })()
@@ -476,6 +495,9 @@ export default function ClausesPage() {
                                 <div className="flex items-center gap-2">
                                     <Target className="w-5 h-5 text-primary-400" />
                                     <h2 className="text-xl font-semibold text-white">Create Obligation</h2>
+                                    <span className="text-xs bg-amber-500/20 text-amber-300 px-2 py-1 rounded ml-2">
+                                        🧪 Demo
+                                    </span>
                                 </div>
                                 <button
                                     onClick={() => setShowObligationModal(false)}
@@ -489,6 +511,8 @@ export default function ClausesPage() {
                         <div className="p-6 space-y-4">
                             <p className="text-dark-400 text-sm">
                                 Operationalize this ESG clause by defining a trackable obligation.
+                                <br />
+                                <span className="text-amber-400 text-xs">(This demonstrates the human-triggered workflow)</span>
                             </p>
 
                             <div>
@@ -560,6 +584,9 @@ export default function ClausesPage() {
                                 <div className="flex items-center gap-2">
                                     <Upload className="w-5 h-5 text-emerald-400" />
                                     <h2 className="text-xl font-semibold text-white">Upload Metric</h2>
+                                    <span className="text-xs bg-amber-500/20 text-amber-300 px-2 py-1 rounded ml-2">
+                                        🧪 Demo
+                                    </span>
                                 </div>
                                 <button
                                     onClick={skipMetricUpload}
@@ -579,7 +606,9 @@ export default function ClausesPage() {
                             </div>
 
                             <p className="text-dark-400 text-sm">
-                                Enter the current reported value for this KPI. Compliance will be calculated automatically.
+                                Enter the current reported value. Compliance will be calculated automatically.
+                                <br />
+                                <span className="text-amber-400 text-xs">(One-time upload to demonstrate compliance calculation)</span>
                             </p>
 
                             <div>

@@ -165,3 +165,37 @@ def get_vectorstore_stats() -> Dict[str, Any]:
         "name": collection.name,
         "count": collection.count()
     }
+
+
+async def reset_vector_store():
+    """
+    Completely reset the vector store.
+    Deletes and recreates the collection.
+    """
+    global _collection
+    
+    try:
+        client = get_chroma_client()
+        
+        # Delete the collection if it exists
+        try:
+            client.delete_collection("greenledger_documents")
+            logger.info("Deleted greenledger_documents collection")
+        except Exception as e:
+            logger.warning(f"Collection deletion warning: {e}")
+        
+        # Reset the global reference
+        _collection = None
+        
+        # Recreate empty collection
+        _collection = client.get_or_create_collection(
+            name="greenledger_documents",
+            metadata={"hnsw:space": "cosine"}
+        )
+        
+        logger.info("Vector store reset complete")
+        return True
+        
+    except Exception as e:
+        logger.error(f"Vector store reset failed: {e}")
+        raise

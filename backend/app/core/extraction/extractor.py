@@ -87,6 +87,10 @@ async def store_extraction(
 ) -> Dict[str, Any]:
     """
     Store extraction results in database.
+    
+    NOTE: Only creates ESG Clause records.
+    Obligations are created explicitly by the user via "Create Obligation" button.
+    This is intentional human-in-the-loop design.
     """
     try:
         # Determine category enum
@@ -101,7 +105,7 @@ async def store_extraction(
         obligations = extraction.get("obligations", [])
         main_text = obligations[0]["text"] if obligations else ""
         
-        # Create ESG Clause
+        # Create ESG Clause (but NOT Obligation - that's user-triggered)
         clause = ESGClause(
             document_id=document_id,
             category=category,
@@ -112,22 +116,12 @@ async def store_extraction(
             extraction_date=datetime.utcnow()
         )
         db.add(clause)
-        await db.flush()  # Get the ID
-        
-        # Create Obligation records
-        for obl_data in obligations:
-            obligation = Obligation(
-                clause_id=clause.id,
-                obligation_type=obl_data.get("obligation_type"),
-                kpi=obl_data.get("kpi"),
-                target_value=obl_data.get("target_value"),
-                deadline=parse_deadline(obl_data.get("deadline")),
-                frequency=obl_data.get("frequency"),
-                penalty=obl_data.get("penalty")
-            )
-            db.add(obligation)
-        
         await db.commit()
+        await db.refresh(clause)
+        
+        # NOTE: Obligations are NOT auto-created here.
+        # User must click "Create Obligation" after approving the clause.
+        # This ensures human-in-the-loop accountability.
         
         return {
             "clause_id": clause.id,
@@ -135,7 +129,7 @@ async def store_extraction(
             "text": main_text,
             "confidence": extraction.get("confidence"),
             "review_status": review_status_str,
-            "obligation_count": len(obligations)
+            "obligation_count": 0  # No auto-created obligations
         }
         
     except Exception as e:
