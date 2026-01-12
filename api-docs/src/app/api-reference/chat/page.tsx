@@ -2,9 +2,9 @@
 
 import { motion } from 'framer-motion'
 import { MessageSquare } from 'lucide-react'
-import { EndpointCard } from '@/components/docs/EndpointCard'
+import { EndpointCard, EndpointCardProps } from '@/components/docs/EndpointCard'
 
-const chatEndpoints = [
+const chatEndpoints: EndpointCardProps[] = [
     {
         method: 'POST',
         path: '/api/chat/',

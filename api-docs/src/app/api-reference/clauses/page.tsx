@@ -2,9 +2,9 @@
 
 import { motion } from 'framer-motion'
 import { Leaf } from 'lucide-react'
-import { EndpointCard } from '@/components/docs/EndpointCard'
+import { EndpointCard, EndpointCardProps } from '@/components/docs/EndpointCard'
 
-const clausesEndpoints = [
+const clausesEndpoints: EndpointCardProps[] = [
     {
         method: 'GET',
         path: '/api/clauses/',

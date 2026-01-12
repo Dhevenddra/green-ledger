@@ -2,9 +2,9 @@
 
 import { motion } from 'framer-motion'
 import { Briefcase } from 'lucide-react'
-import { EndpointCard } from '@/components/docs/EndpointCard'
+import { EndpointCard, EndpointCardProps } from '@/components/docs/EndpointCard'
 
-const portfolioEndpoints = [
+const portfolioEndpoints: EndpointCardProps[] = [
     {
         method: 'GET',
         path: '/api/portfolio/summary',

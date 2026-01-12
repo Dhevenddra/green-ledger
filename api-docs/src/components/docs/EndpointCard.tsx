@@ -7,7 +7,7 @@ import { MethodBadge } from './MethodBadge'
 import { CodeTabs } from './CodeBlock'
 import { generateCodeSnippets, cn } from '@/lib/utils'
 
-interface EndpointCardProps {
+export interface EndpointCardProps {
     method: string
     path: string
     summary?: string

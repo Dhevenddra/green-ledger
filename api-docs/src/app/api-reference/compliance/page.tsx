@@ -2,9 +2,9 @@
 
 import { motion } from 'framer-motion'
 import { CheckCircle } from 'lucide-react'
-import { EndpointCard } from '@/components/docs/EndpointCard'
+import { EndpointCard, EndpointCardProps } from '@/components/docs/EndpointCard'
 
-const complianceEndpoints = [
+const complianceEndpoints: EndpointCardProps[] = [
     {
         method: 'POST',
         path: '/api/compliance/obligations',

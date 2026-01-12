@@ -2,9 +2,9 @@
 
 import { motion } from 'framer-motion'
 import { FileText, Upload } from 'lucide-react'
-import { EndpointCard } from '@/components/docs/EndpointCard'
+import { EndpointCard, EndpointCardProps } from '@/components/docs/EndpointCard'
 
-const documentsEndpoints = [
+const documentsEndpoints: EndpointCardProps[] = [
     {
         method: 'POST',
         path: '/api/documents/upload',
