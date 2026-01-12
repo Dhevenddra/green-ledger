@@ -11,6 +11,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!api-docs/src/lib/
 lib64/
 parts/
 sdist/

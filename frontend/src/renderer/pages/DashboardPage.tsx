@@ -1,345 +1,281 @@
 /**
- * Dashboard Page
- * 
- * Main overview of ESG obligations and compliance status.
- * Uses global DataContext for real-time sync with other pages.
+ * Dashboard Page - Premium Fintech Design
+ * Light theme with gradient headers and animated cards
  */
-import React, { useState } from 'react'
+import { useState } from 'react'
+import { motion } from 'framer-motion'
 import {
     FileText,
-    CheckCircle,
-    AlertTriangle,
-    TrendingUp,
     Leaf,
-    Users,
-    Building2,
+    CheckCircle,
+    AlertCircle,
     RefreshCw,
-    ThumbsUp,
-    ThumbsDown,
-    Clock,
     Trash2,
+    Clock,
 } from 'lucide-react'
+import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts'
 import { useData } from '../context/DataContext'
 import { documentsApi } from '../services/api'
+import { staggerContainer, staggerItem, cn } from '../utils/motion'
+import { Button } from '../components/ui/Button'
+import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
+import { Badge } from '../components/ui/Badge'
+
+const CHART_COLORS = {
+    approved: '#22C55E',
+    pending: '#F59E0B',
+    rejected: '#EF4444',
+    environmental: '#22C55E',
+    social: '#3B82F6',
+    governance: '#8B5CF6',
+}
 
 export default function DashboardPage() {
-    const {
-        portfolioSummary: summary,
-        alerts,
-        clauseStats,
-        loading,
-        lastRefresh,
-        refresh,
-    } = useData()
+    const { portfolioSummary, clauseStats, alerts, refresh, loading } = useData()
+    const [resetLoading, setResetLoading] = useState(false)
+    const [refreshing, setRefreshing] = useState(false)
 
-    const [resetting, setResetting] = useState(false)
-
-    const handleReset = async () => {
-        if (!confirm('⚠️ This will DELETE ALL DATA:\n\n• All documents\n• All ESG clauses\n• All obligations\n• All metrics\n• All alerts\n\nThis cannot be undone. Continue?')) {
-            return
-        }
-
-        setResetting(true)
+    const handleRefresh = async () => {
+        setRefreshing(true)
+        const startTime = Date.now()
         try {
-            await documentsApi.resetAll()
-            alert('✅ All data has been reset!')
             await refresh()
-        } catch (error) {
-            console.error('Reset failed:', error)
-            alert('Reset failed. Check console for details.')
         } finally {
-            setResetting(false)
+            // Ensure animation runs for at least 600ms for smooth feel
+            const elapsed = Date.now() - startTime
+            const minDuration = 600
+            if (elapsed < minDuration) {
+                await new Promise(resolve => setTimeout(resolve, minDuration - elapsed))
+            }
+            setRefreshing(false)
         }
     }
 
-    // Get clause review status counts
-    const reviewStatus = clauseStats?.by_review_status || {}
-    const approvedCount = reviewStatus['APPROVED'] || 0
-    const rejectedCount = reviewStatus['REJECTED'] || 0
-    const pendingReviewCount = reviewStatus['REQUIRES_REVIEW'] || 0
-    const totalClauses = clauseStats?.total || summary?.clauses.total || 0
+    const handleReset = async () => {
+        if (!confirm('This will delete all documents, clauses, and obligations. Continue?')) return
+        setResetLoading(true)
+        try {
+            await documentsApi.resetAll()
+            await refresh()
+        } catch (error) {
+            console.error('Reset failed:', error)
+        } finally {
+            setResetLoading(false)
+        }
+    }
 
-    // Calculate review progress percentage
-    const reviewedCount = approvedCount + rejectedCount
-    const reviewProgress = totalClauses > 0 ? Math.round((reviewedCount / totalClauses) * 100) : 0
+    // Build review data from clauseStats
+    const reviewData = [
+        { name: 'Approved', value: clauseStats?.by_review_status?.APPROVED || 0, color: CHART_COLORS.approved },
+        { name: 'Pending', value: clauseStats?.by_review_status?.REQUIRES_REVIEW || 0, color: CHART_COLORS.pending },
+        { name: 'Rejected', value: clauseStats?.by_review_status?.REJECTED || 0, color: CHART_COLORS.rejected },
+    ].filter(d => d.value > 0)
 
-    const stats = [
-        {
-            label: 'Total Documents',
-            value: summary?.documents.total || 0,
-            icon: FileText,
-            color: 'text-blue-400',
-            bg: 'bg-blue-500/20',
-        },
-        {
-            label: 'ESG Clauses',
-            value: totalClauses,
-            icon: TrendingUp,
-            color: 'text-primary-400',
-            bg: 'bg-primary-500/20',
-        },
-        {
-            label: 'Approved',
-            value: approvedCount,
-            icon: ThumbsUp,
-            color: 'text-emerald-400',
-            bg: 'bg-emerald-500/20',
-        },
-        {
-            label: 'Active Alerts',
-            value: summary?.alerts.active || 0,
-            icon: AlertTriangle,
-            color: 'text-amber-400',
-            bg: 'bg-amber-500/20',
-        },
-    ]
-
-    const categoryStats = [
-        {
-            label: 'Environmental',
-            value: clauseStats?.by_category?.['Environmental'] || summary?.clauses.environmental || 0,
-            icon: Leaf,
-            color: 'text-green-400',
-            badge: 'badge-environmental',
-        },
-        {
-            label: 'Social',
-            value: clauseStats?.by_category?.['Social'] || summary?.clauses.social || 0,
-            icon: Users,
-            color: 'text-blue-400',
-            badge: 'badge-social',
-        },
-        {
-            label: 'Governance',
-            value: clauseStats?.by_category?.['Governance'] || summary?.clauses.governance || 0,
-            icon: Building2,
-            color: 'text-purple-400',
-            badge: 'badge-governance',
-        },
+    // Build category data from clauseStats
+    const categoryData = [
+        { name: 'Environmental', value: clauseStats?.by_category?.Environmental || 0, color: CHART_COLORS.environmental },
+        { name: 'Social', value: clauseStats?.by_category?.Social || 0, color: CHART_COLORS.social },
+        { name: 'Governance', value: clauseStats?.by_category?.Governance || 0, color: CHART_COLORS.governance },
     ]
 
     return (
-        <div className="space-y-8 animate-fade-in">
-            {/* Header with Refresh */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-white">ESG Dashboard</h1>
-                    <p className="text-dark-400 mt-1">
-                        Track and verify sustainability obligations across your loan portfolio
-                    </p>
-                </div>
-                <div className="flex items-center gap-4">
-                    {lastRefresh && (
-                        <span className="text-dark-500 text-sm">
-                            Last updated: {lastRefresh.toLocaleTimeString()}
-                        </span>
-                    )}
-                    <button
-                        onClick={refresh}
-                        disabled={loading}
-                        className="flex items-center gap-2 px-4 py-2 bg-dark-800 hover:bg-dark-700 disabled:opacity-50 rounded-lg text-white transition-colors"
-                    >
-                        <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                        Refresh
-                    </button>
-                    <button
-                        onClick={handleReset}
-                        disabled={resetting}
-                        className="flex items-center gap-2 px-4 py-2 bg-red-900/50 hover:bg-red-800/50 disabled:opacity-50 rounded-lg text-red-300 transition-colors"
-                    >
-                        <Trash2 className={`w-4 h-4 ${resetting ? 'animate-spin' : ''}`} />
-                        Reset All
-                    </button>
-                </div>
-            </div>
-
-            {/* Main Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {stats.map((stat) => {
-                    const Icon = stat.icon
-                    return (
-                        <div
-                            key={stat.label}
-                            className="glass rounded-xl p-6 card-hover"
-                        >
-                            <div className="flex items-center justify-between mb-4">
-                                <div className={`w-12 h-12 rounded-xl ${stat.bg} flex items-center justify-center`}>
-                                    <Icon className={`w-6 h-6 ${stat.color}`} />
-                                </div>
-                            </div>
-                            <p className="text-3xl font-bold text-white">{stat.value}</p>
-                            <p className="text-dark-400 text-sm mt-1">{stat.label}</p>
-                        </div>
-                    )
-                })}
-            </div>
-
-            {/* Clause Review Status - THE FIX: Shows APPROVED, REJECTED, REQUIRES_REVIEW */}
-            <div className="glass rounded-xl p-6">
-                <h2 className="text-xl font-semibold text-white mb-4">Clause Review Status</h2>
-                <div className="flex items-center gap-8">
-                    <div className="relative w-32 h-32">
-                        <svg className="w-full h-full transform -rotate-90">
-                            <circle
-                                cx="64"
-                                cy="64"
-                                r="56"
-                                stroke="currentColor"
-                                strokeWidth="12"
-                                fill="none"
-                                className="text-dark-700"
-                            />
-                            <circle
-                                cx="64"
-                                cy="64"
-                                r="56"
-                                stroke="currentColor"
-                                strokeWidth="12"
-                                fill="none"
-                                strokeDasharray={`${reviewProgress * 3.52} 352`}
-                                className="text-primary-500"
-                            />
-                        </svg>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            <span className="text-2xl font-bold text-white">
-                                {reviewProgress}%
-                            </span>
-                        </div>
-                    </div>
-                    <div className="flex-1">
-                        <p className="text-sm text-dark-400 mb-4">
-                            {reviewedCount} of {totalClauses} clauses reviewed
+        <motion.div
+            variants={staggerContainer}
+            initial="initial"
+            animate="animate"
+            className="space-y-8"
+        >
+            {/* Header */}
+            <motion.div variants={staggerItem} className="gradient-header rounded-card p-8 -mx-8 -mt-8 mb-8">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-display text-text">ESG Dashboard</h1>
+                        <p className="text-text-secondary mt-2">
+                            Monitor your sustainability-linked loan obligations
                         </p>
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <ThumbsUp className="w-4 h-4 text-emerald-400" />
-                                    <span className="text-dark-300">Approved</span>
-                                </div>
-                                <span className="text-xl font-bold text-emerald-400">{approvedCount}</span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <ThumbsDown className="w-4 h-4 text-red-400" />
-                                    <span className="text-dark-300">Rejected</span>
-                                </div>
-                                <span className="text-xl font-bold text-red-400">{rejectedCount}</span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <Clock className="w-4 h-4 text-amber-400" />
-                                    <span className="text-dark-300">Pending Review</span>
-                                </div>
-                                <span className="text-xl font-bold text-amber-400">{pendingReviewCount}</span>
-                            </div>
+                        <div className="flex items-center gap-2 mt-4 text-sm text-text-muted">
+                            <Clock className="w-4 h-4" />
+                            <span>Last updated: {new Date().toLocaleString()}</span>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            {/* ESG Categories */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {categoryStats.map((cat) => {
-                    const Icon = cat.icon
-                    return (
-                        <div key={cat.label} className="glass rounded-xl p-6">
-                            <div className="flex items-center gap-3 mb-4">
-                                <Icon className={`w-6 h-6 ${cat.color}`} />
-                                <span className={`px-3 py-1 rounded-full text-sm ${cat.badge}`}>
-                                    {cat.label}
-                                </span>
-                            </div>
-                            <p className="text-4xl font-bold text-white">{cat.value}</p>
-                            <p className="text-dark-400 text-sm mt-1">clauses extracted</p>
-                        </div>
-                    )
-                })}
-            </div>
-
-            {/* Compliance Overview - For Obligations (separate from clause review) */}
-            {(summary?.compliance.compliant > 0 || summary?.compliance.non_compliant > 0 || summary?.compliance.pending > 0) && (
-                <div className="glass rounded-xl p-6">
-                    <h2 className="text-xl font-semibold text-white mb-4">Obligation Compliance</h2>
-                    <div className="flex items-center gap-8">
-                        <div className="relative w-32 h-32">
-                            <svg className="w-full h-full transform -rotate-90">
-                                <circle
-                                    cx="64"
-                                    cy="64"
-                                    r="56"
-                                    stroke="currentColor"
-                                    strokeWidth="12"
-                                    fill="none"
-                                    className="text-dark-700"
-                                />
-                                <circle
-                                    cx="64"
-                                    cy="64"
-                                    r="56"
-                                    stroke="currentColor"
-                                    strokeWidth="12"
-                                    fill="none"
-                                    strokeDasharray={`${(summary?.compliance.compliance_rate || 0) * 3.52} 352`}
-                                    className="text-primary-500"
-                                />
-                            </svg>
-                            <div className="absolute inset-0 flex items-center justify-center">
-                                <span className="text-2xl font-bold text-white">
-                                    {summary?.compliance.compliance_rate || 0}%
-                                </span>
-                            </div>
-                        </div>
-                        <div className="space-y-3">
-                            <div className="flex items-center gap-3">
-                                <div className="w-3 h-3 rounded-full bg-emerald-500" />
-                                <span className="text-dark-300">Compliant: {summary?.compliance.compliant || 0}</span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <div className="w-3 h-3 rounded-full bg-red-500" />
-                                <span className="text-dark-300">Non-Compliant: {summary?.compliance.non_compliant || 0}</span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <div className="w-3 h-3 rounded-full bg-amber-500" />
-                                <span className="text-dark-300">Pending: {summary?.compliance.pending || 0}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Recent Alerts */}
-            {alerts.length > 0 && (
-                <div className="glass rounded-xl p-6">
-                    <h2 className="text-xl font-semibold text-white mb-4">Recent Alerts</h2>
-                    <div className="space-y-3">
-                        {alerts.slice(0, 5).map((alert: any) => (
-                            <div
-                                key={alert.id}
-                                className="flex items-center justify-between p-4 bg-dark-800/50 rounded-lg"
+                    <div className="flex items-center gap-3">
+                        <motion.button
+                            onClick={handleRefresh}
+                            disabled={refreshing || loading}
+                            whileTap={{ scale: 0.92 }}
+                            className={cn(
+                                'inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium text-sm',
+                                'bg-surface border border-border text-text shadow-sm',
+                                'hover:bg-background hover:border-accent/30 hover:shadow-md',
+                                'active:scale-95 transition-all duration-150',
+                                'disabled:opacity-50 disabled:cursor-not-allowed'
+                            )}
+                        >
+                            <motion.span
+                                animate={refreshing ? { rotate: 360 } : { rotate: 0 }}
+                                transition={refreshing ? { duration: 0.8, repeat: Infinity, ease: 'linear' } : {}}
                             >
-                                <div className="flex items-center gap-3">
-                                    <AlertTriangle className={`w-5 h-5 ${alert.alert_type === 'breach' ? 'text-red-400' :
-                                        alert.alert_type === 'deadline' ? 'text-amber-400' :
-                                            'text-blue-400'
-                                        }`} />
-                                    <div>
-                                        <p className="text-white">{alert.message}</p>
-                                        <p className="text-dark-400 text-sm">
-                                            {alert.due_date ? `Due: ${new Date(alert.due_date).toLocaleDateString()}` : ''}
-                                        </p>
-                                    </div>
-                                </div>
-                                <span className={`px-3 py-1 rounded-full text-xs ${alert.alert_type === 'breach' ? 'badge-non-compliant' :
-                                    alert.alert_type === 'deadline' ? 'badge-pending' :
-                                        'badge-missing'
-                                    }`}>
-                                    {alert.alert_type}
-                                </span>
-                            </div>
-                        ))}
+                                <RefreshCw className="w-4 h-4" />
+                            </motion.span>
+                            {refreshing ? 'Refreshing...' : 'Refresh'}
+                        </motion.button>
+                        <Button
+                            onClick={handleReset}
+                            disabled={resetLoading}
+                            variant="ghost"
+                            size="md"
+                        >
+                            <Trash2 className="w-4 h-4" />
+                            Reset All
+                        </Button>
                     </div>
                 </div>
-            )}
-        </div>
+            </motion.div>
+
+            {/* Stats Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {[
+                    { label: 'Total Documents', value: portfolioSummary?.documents?.total || 0, icon: FileText, color: 'info' },
+                    { label: 'ESG Clauses', value: clauseStats?.total || 0, icon: Leaf, color: 'success' },
+                    { label: 'Approved', value: clauseStats?.by_review_status?.APPROVED || 0, icon: CheckCircle, color: 'success' },
+                    { label: 'Active Alerts', value: alerts?.length || portfolioSummary?.alerts?.active || 0, icon: AlertCircle, color: 'warning' },
+                ].map((stat, i) => (
+                    <motion.div key={stat.label} variants={staggerItem}>
+                        <Card hoverable className="overflow-hidden">
+                            <CardContent className="flex items-center gap-4">
+                                <div className={cn(
+                                    'w-12 h-12 rounded-xl flex items-center justify-center',
+                                    stat.color === 'success' && 'bg-accent-soft',
+                                    stat.color === 'info' && 'bg-info-soft',
+                                    stat.color === 'warning' && 'bg-warning-soft',
+                                )}>
+                                    <stat.icon className={cn(
+                                        'w-6 h-6',
+                                        stat.color === 'success' && 'text-accent',
+                                        stat.color === 'info' && 'text-info',
+                                        stat.color === 'warning' && 'text-warning',
+                                    )} />
+                                </div>
+                                <div>
+                                    <p className="text-3xl font-bold text-text">{stat.value}</p>
+                                    <p className="text-sm text-text-secondary">{stat.label}</p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </motion.div>
+                ))}
+            </div>
+
+            {/* Charts Row */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Review Status Chart */}
+                <motion.div variants={staggerItem}>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Clause Review Status</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="h-64 flex items-center justify-center">
+                                {reviewData.length > 0 ? (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <PieChart>
+                                            <Pie
+                                                data={reviewData}
+                                                cx="50%"
+                                                cy="50%"
+                                                innerRadius={60}
+                                                outerRadius={90}
+                                                paddingAngle={4}
+                                                dataKey="value"
+                                            >
+                                                {reviewData.map((entry, index) => (
+                                                    <Cell key={index} fill={entry.color} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip
+                                                contentStyle={{
+                                                    background: '#fff',
+                                                    border: '1px solid #E2E8F0',
+                                                    borderRadius: '12px',
+                                                }}
+                                            />
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                ) : (
+                                    <p className="text-text-muted">No clause data yet</p>
+                                )}
+                            </div>
+                            <div className="flex justify-center gap-6 mt-4">
+                                {reviewData.map((item, i) => (
+                                    <div key={i} className="flex items-center gap-2">
+                                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
+                                        <span className="text-sm text-text-secondary">{item.name} ({item.value})</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </motion.div>
+
+                {/* ESG Categories Chart */}
+                <motion.div variants={staggerItem}>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>ESG Categories</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="h-64">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={categoryData} layout="vertical">
+                                        <XAxis type="number" stroke="#94A3B8" fontSize={12} />
+                                        <YAxis
+                                            type="category"
+                                            dataKey="name"
+                                            stroke="#94A3B8"
+                                            fontSize={12}
+                                            width={100}
+                                        />
+                                        <Tooltip
+                                            contentStyle={{
+                                                background: '#fff',
+                                                border: '1px solid #E2E8F0',
+                                                borderRadius: '12px',
+                                            }}
+                                        />
+                                        <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+                                            {categoryData.map((entry, index) => (
+                                                <Cell key={index} fill={entry.color} />
+                                            ))}
+                                        </Bar>
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </motion.div>
+            </div>
+
+            {/* Recent Activity */}
+            <motion.div variants={staggerItem}>
+                <Card>
+                    <CardHeader>
+                        <div className="flex items-center justify-between">
+                            <CardTitle>Recent Alerts</CardTitle>
+                            <Badge variant="warning">{alerts?.length || 0} Active</Badge>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        {(alerts?.length || 0) === 0 ? (
+                            <div className="text-center py-8">
+                                <CheckCircle className="w-12 h-12 text-accent mx-auto mb-3" />
+                                <p className="text-text-secondary">All clear! No active alerts.</p>
+                            </div>
+                        ) : (
+                            <p className="text-text-secondary">View alerts page for details.</p>
+                        )}
+                    </CardContent>
+                </Card>
+            </motion.div>
+        </motion.div>
     )
 }

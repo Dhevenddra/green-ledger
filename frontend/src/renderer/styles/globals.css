@@ -1,122 +1,284 @@
+/**
+ * GreenLedger Light Theme - Premium Fintech Design System
+ * Inspired by: Abstract.build, Linear.app, Raycast, Motion.dev
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #1e293b;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #475569;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
-}
-
-/* Glass effect */
-.glass {
-  background: rgba(30, 41, 59, 0.7);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(71, 85, 105, 0.5);
-}
-
-/* Card hover effect */
-.card-hover {
-  transition: all 0.2s ease;
-}
-
-.card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 40px -15px rgba(16, 185, 129, 0.3);
-}
-
-/* Gradient text */
-.gradient-text {
-  background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Status badges */
-.badge-compliant {
-  @apply bg-emerald-500/20 text-emerald-400 border border-emerald-500/30;
-}
-
-.badge-non-compliant {
-  @apply bg-red-500/20 text-red-400 border border-red-500/30;
-}
-
-.badge-pending {
-  @apply bg-amber-500/20 text-amber-400 border border-amber-500/30;
-}
-
-.badge-missing {
-  @apply bg-slate-500/20 text-slate-400 border border-slate-500/30;
-}
-
-/* Category badges */
-.badge-environmental {
-  @apply bg-green-500/20 text-green-400 border border-green-500/30;
-}
-
-.badge-social {
-  @apply bg-blue-500/20 text-blue-400 border border-blue-500/30;
-}
-
-.badge-governance {
-  @apply bg-purple-500/20 text-purple-400 border border-purple-500/30;
-}
-
-/* Confidence indicator */
-.confidence-high {
-  @apply text-emerald-400;
-}
-
-.confidence-medium {
-  @apply text-amber-400;
-}
-
-.confidence-low {
-  @apply text-red-400;
-}
-
-/* Loading pulse */
-@keyframes pulse-green {
-  0%, 100% {
-    opacity: 1;
+/* ===== Base Layer ===== */
+@layer base {
+  :root {
+    --background: 248 250 252;
+    --surface: 255 255 255;
+    --text: 15 23 42;
+    --text-secondary: 71 85 105;
+    --text-muted: 148 163 184;
+    --border: 226 232 240;
+    --accent: 34 197 94;
+    --accent-light: 74 222 128;
   }
-  50% {
-    opacity: 0.5;
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-text font-sans;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+  }
+
+  /* Custom Scrollbar - Light Theme */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-border rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-text-muted;
   }
 }
 
-.loading-pulse {
-  animation: pulse-green 2s ease-in-out infinite;
+/* ===== Component Layer ===== */
+@layer components {
+
+  /* Typography */
+  .heading-display {
+    @apply text-display text-text tracking-tight;
+  }
+
+  .heading-1 {
+    @apply text-h1 text-text;
+  }
+
+  .heading-2 {
+    @apply text-h2 text-text;
+  }
+
+  .heading-3 {
+    @apply text-h3 text-text;
+  }
+
+  .text-body {
+    @apply text-body text-text;
+  }
+
+  .text-secondary {
+    @apply text-small text-text-secondary;
+  }
+
+  .text-muted {
+    @apply text-caption text-text-muted;
+  }
+
+  /* Glassmorphism */
+  .glass {
+    @apply bg-surface/80 backdrop-blur-xl border border-border/50;
+  }
+
+  .glass-strong {
+    @apply bg-surface/95 backdrop-blur-2xl border border-border;
+  }
+
+  /* Cards */
+  .card {
+    @apply bg-surface rounded-card border border-border shadow-card transition-all duration-200;
+  }
+
+  .card-hover:hover {
+    @apply shadow-card-hover -translate-y-0.5;
+  }
+
+  .card-interactive {
+    @apply card card-hover cursor-pointer;
+  }
+
+  /* Gradient Header */
+  .gradient-header {
+    @apply bg-texture-grid bg-gradient-header relative overflow-hidden;
+  }
+
+  .gradient-header::before {
+    content: '';
+    @apply absolute inset-0 bg-gradient-to-b from-accent/5 to-transparent pointer-events-none;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-button font-medium transition-all duration-200;
+  }
+
+  .btn-primary {
+    @apply btn bg-gradient-accent text-white shadow-sm;
+    @apply hover:shadow-glow hover:-translate-y-0.5;
+  }
+
+  .btn-secondary {
+    @apply btn bg-surface border border-border text-text;
+    @apply hover:bg-background hover:border-accent/30;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-text-secondary;
+    @apply hover:bg-background hover:text-text;
+  }
+
+  .btn-danger {
+    @apply btn bg-danger text-white;
+    @apply hover:bg-danger/90 hover:-translate-y-0.5;
+  }
+
+  .btn-sm {
+    @apply px-4 py-2 text-small;
+  }
+
+  .btn-md {
+    @apply px-5 py-2.5 text-body;
+  }
+
+  .btn-lg {
+    @apply px-6 py-3 text-body;
+  }
+
+  /* Inputs */
+  .input {
+    @apply w-full px-4 py-3 bg-surface border border-border rounded-input text-text shadow-input;
+    @apply placeholder:text-text-muted;
+    @apply focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20;
+    @apply transition-all duration-200;
+  }
+
+  /* Badges */
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-caption font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-accent-soft text-accent border border-accent/20;
+  }
+
+  .badge-danger {
+    @apply badge bg-danger-soft text-danger border border-danger/20;
+  }
+
+  .badge-warning {
+    @apply badge bg-warning-soft text-warning border border-warning/20;
+  }
+
+  .badge-info {
+    @apply badge bg-info-soft text-info border border-info/20;
+  }
+
+  .badge-neutral {
+    @apply badge bg-background text-text-secondary border border-border;
+  }
+
+  /* Category Badges */
+  .badge-environmental {
+    @apply badge bg-accent-soft text-accent border border-accent/20;
+  }
+
+  .badge-social {
+    @apply badge bg-info-soft text-info border border-info/20;
+  }
+
+  .badge-governance {
+    @apply badge bg-purple-50 text-purple-600 border border-purple-200;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    @apply fixed left-4 top-4 bottom-4 w-64 glass rounded-card overflow-hidden;
+    @apply shadow-float;
+  }
+
+  .sidebar-item {
+    @apply flex items-center gap-3 px-4 py-3 mx-2 rounded-xl text-text-secondary;
+    @apply transition-all duration-200 cursor-pointer;
+  }
+
+  .sidebar-item:hover {
+    @apply bg-accent/5 text-text;
+  }
+
+  .sidebar-item.active {
+    @apply bg-gradient-accent-soft text-accent font-medium;
+  }
+
+  .sidebar-item.active::before {
+    content: '';
+    @apply absolute left-0 w-1 h-6 bg-accent rounded-r-full;
+  }
+
+  /* Charts */
+  .chart-container {
+    @apply bg-surface rounded-card border border-border p-6;
+  }
+
+  /* Chat Bubbles */
+  .chat-bubble {
+    @apply max-w-[80%] rounded-2xl px-4 py-3;
+  }
+
+  .chat-bubble-user {
+    @apply bg-gradient-accent text-white rounded-br-md;
+  }
+
+  .chat-bubble-assistant {
+    @apply bg-background border border-border text-text rounded-bl-md;
+  }
+
+  /* Source Citations */
+  .source-pill {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 bg-accent-soft text-accent text-caption rounded-full;
+    @apply hover:bg-accent/20 transition-colors cursor-pointer;
+  }
+
+  /* Status Indicator */
+  .status-dot {
+    @apply w-2 h-2 rounded-full;
+  }
+
+  .status-dot-success {
+    @apply status-dot bg-accent animate-pulse;
+  }
+
+  .status-dot-warning {
+    @apply status-dot bg-warning;
+  }
+
+  .status-dot-danger {
+    @apply status-dot bg-danger;
+  }
 }
 
-/* Chat bubble */
-.chat-bubble {
-  @apply rounded-2xl p-4 max-w-[80%];
-}
+/* ===== Utility Layer ===== */
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-accent bg-clip-text text-transparent;
+  }
 
-.chat-bubble-user {
-  @apply bg-primary-600 text-white ml-auto;
-}
+  .glow-accent {
+    @apply shadow-glow;
+  }
 
-.chat-bubble-assistant {
-  @apply bg-dark-800 text-white;
-}
-
-/* Source citation */
-.source-citation {
-  @apply text-xs bg-dark-700/50 px-2 py-1 rounded border border-dark-600;
+  .animate-glow {
+    @apply animate-glow-pulse;
+  }
 }

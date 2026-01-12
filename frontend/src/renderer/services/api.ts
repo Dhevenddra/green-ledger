@@ -123,7 +123,11 @@ export const complianceApi = {
         const cleanData: Record<string, unknown> = { clause_id: data.clause_id }
         if (data.kpi) cleanData.kpi = data.kpi
         if (data.target_value) cleanData.target_value = data.target_value
-        if (data.deadline) cleanData.deadline = data.deadline
+        // Convert date string to ISO datetime format for backend
+        if (data.deadline) {
+            // Parse date string (YYYY-MM-DD) and convert to ISO datetime
+            cleanData.deadline = new Date(data.deadline).toISOString()
+        }
         if (data.frequency) cleanData.frequency = data.frequency
         if (data.penalty) cleanData.penalty = data.penalty
 

@@ -1,20 +1,25 @@
 /**
- * Portfolio Page
- * 
- * Overview of all loans and their ESG compliance.
+ * Portfolio Page - Loan Portfolio Overview
+ * Light theme with summary cards and collapsible loans
  */
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
     Briefcase,
-    FileText,
+    ChevronDown,
+    AlertTriangle,
     CheckCircle,
-    XCircle,
     Clock,
-    TrendingUp,
+    FileText,
 } from 'lucide-react'
-import { portfolioApi } from '../services/api'
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
+import { complianceApi, portfolioApi } from '../services/api'
+import { cn, staggerContainer, staggerItem, expandVariants } from '../utils/motion'
+import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
+import { Badge } from '../components/ui/Badge'
 
-interface LoanSummary {
+// Match the actual API response structure
+interface Loan {
     document_id: number
     filename: string
     loan_id: string
@@ -28,183 +33,304 @@ interface LoanSummary {
     }
 }
 
+interface Risk {
+    obligation_id: number
+    kpi: string
+    target: string
+    loan_id: string
+    category: string
+}
+
+const CHART_COLORS = {
+    compliant: '#22C55E',
+    non_compliant: '#EF4444',
+    pending: '#F59E0B',
+}
+
 export default function PortfolioPage() {
-    const [loans, setLoans] = useState<LoanSummary[]>([])
-    const [riskItems, setRiskItems] = useState<any[]>([])
+    const [loans, setLoans] = useState<Loan[]>([])
+    const [risks, setRisks] = useState<Risk[]>([])
     const [loading, setLoading] = useState(true)
+    const [expandedLoan, setExpandedLoan] = useState<number | null>(null)
 
     useEffect(() => {
+        const loadData = async () => {
+            try {
+                const [loansData, riskData] = await Promise.all([
+                    portfolioApi.byLoan(),
+                    portfolioApi.riskSummary(),
+                ])
+
+                setLoans(loansData.loans || [])
+                setRisks(riskData.risk_items || [])
+            } catch (error) {
+                console.error('Failed to load portfolio:', error)
+            } finally {
+                setLoading(false)
+            }
+        }
         loadData()
     }, [])
 
-    const loadData = async () => {
-        try {
-            const [loanData, riskData] = await Promise.all([
-                portfolioApi.byLoan(),
-                portfolioApi.riskSummary(),
-            ])
-            setLoans(loanData.loans || [])
-            setRiskItems(riskData.risk_items || [])
-        } catch (error) {
-            console.error('Failed to load portfolio data:', error)
-        } finally {
-            setLoading(false)
-        }
-    }
+    // Calculate totals from the actual data structure
+    const totalCompliant = loans.reduce((sum, l) => sum + (l.compliance?.compliant || 0), 0)
+    const totalNonCompliant = loans.reduce((sum, l) => sum + (l.compliance?.non_compliant || 0), 0)
+    const totalPending = loans.reduce((sum, l) => sum + (l.compliance?.pending || 0), 0)
 
-    const getComplianceStatus = (compliance: LoanSummary['compliance']) => {
-        const total = compliance.compliant + compliance.non_compliant + compliance.pending
-        if (total === 0) return { status: 'No data', color: 'text-dark-400', bg: 'bg-dark-700' }
-        if (compliance.non_compliant > 0) return { status: 'At Risk', color: 'text-red-400', bg: 'bg-red-500/20' }
-        if (compliance.pending > 0) return { status: 'Pending', color: 'text-amber-400', bg: 'bg-amber-500/20' }
-        return { status: 'Compliant', color: 'text-emerald-400', bg: 'bg-emerald-500/20' }
-    }
+    const complianceData = [
+        { name: 'Compliant', value: totalCompliant, color: CHART_COLORS.compliant },
+        { name: 'Non-Compliant', value: totalNonCompliant, color: CHART_COLORS.non_compliant },
+        { name: 'Pending', value: totalPending, color: CHART_COLORS.pending },
+    ].filter(d => d.value > 0)
 
     return (
-        <div className="space-y-6 animate-fade-in">
+        <motion.div
+            variants={staggerContainer}
+            initial="initial"
+            animate="animate"
+            className="space-y-8"
+        >
             {/* Header */}
-            <div>
-                <h1 className="text-3xl font-bold text-white">Loan Portfolio</h1>
-                <p className="text-dark-400 mt-1">
-                    ESG compliance overview across all loans
+            <motion.div variants={staggerItem} className="gradient-header rounded-card p-8 -mx-8 -mt-8 mb-8">
+                <h1 className="text-display text-text">Loan Portfolio</h1>
+                <p className="text-text-secondary mt-2">
+                    Monitor ESG compliance across your sustainability-linked loans
                 </p>
-            </div>
+            </motion.div>
 
-            {/* Summary Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="glass rounded-xl p-4 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-blue-500/20 flex items-center justify-center">
-                        <FileText className="w-6 h-6 text-blue-400" />
-                    </div>
-                    <div>
-                        <p className="text-2xl font-bold text-white">{loans.length}</p>
-                        <p className="text-dark-400 text-sm">Total Loans</p>
-                    </div>
-                </div>
-
-                <div className="glass rounded-xl p-4 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center">
-                        <CheckCircle className="w-6 h-6 text-emerald-400" />
-                    </div>
-                    <div>
-                        <p className="text-2xl font-bold text-white">
-                            {loans.filter(l => l.compliance.non_compliant === 0 && l.compliance.compliant > 0).length}
-                        </p>
-                        <p className="text-dark-400 text-sm">Fully Compliant</p>
-                    </div>
-                </div>
-
-                <div className="glass rounded-xl p-4 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center">
-                        <XCircle className="w-6 h-6 text-red-400" />
-                    </div>
-                    <div>
-                        <p className="text-2xl font-bold text-white">{riskItems.length}</p>
-                        <p className="text-dark-400 text-sm">At Risk</p>
-                    </div>
-                </div>
-
-                <div className="glass rounded-xl p-4 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-primary-500/20 flex items-center justify-center">
-                        <TrendingUp className="w-6 h-6 text-primary-400" />
-                    </div>
-                    <div>
-                        <p className="text-2xl font-bold text-white">
-                            {loans.reduce((acc, l) => acc + l.clause_count, 0)}
-                        </p>
-                        <p className="text-dark-400 text-sm">ESG Clauses</p>
-                    </div>
-                </div>
-            </div>
-
-            {/* Loans Table */}
-            <div className="glass rounded-xl overflow-hidden">
-                <div className="p-4 border-b border-dark-700">
-                    <h2 className="text-lg font-semibold text-white">All Loans</h2>
-                </div>
-
-                {loading ? (
-                    <div className="p-12 text-center">
-                        <div className="loading-pulse inline-block">
-                            <Briefcase className="w-8 h-8 text-primary-500" />
-                        </div>
-                    </div>
-                ) : loans.length === 0 ? (
-                    <div className="p-12 text-center">
-                        <FileText className="w-12 h-12 text-dark-500 mx-auto mb-4" />
-                        <p className="text-dark-400">No loans uploaded yet</p>
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full">
-                            <thead>
-                                <tr className="border-b border-dark-700">
-                                    <th className="text-left p-4 text-dark-400 font-medium">Document</th>
-                                    <th className="text-left p-4 text-dark-400 font-medium">Loan ID</th>
-                                    <th className="text-left p-4 text-dark-400 font-medium">Borrower</th>
-                                    <th className="text-center p-4 text-dark-400 font-medium">ESG Clauses</th>
-                                    <th className="text-center p-4 text-dark-400 font-medium">Compliance</th>
-                                    <th className="text-center p-4 text-dark-400 font-medium">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {loans.map((loan) => {
-                                    const status = getComplianceStatus(loan.compliance)
-                                    return (
-                                        <tr key={loan.document_id} className="border-b border-dark-800 hover:bg-dark-800/50">
-                                            <td className="p-4">
-                                                <div className="flex items-center gap-3">
-                                                    <FileText className="w-5 h-5 text-dark-400" />
-                                                    <span className="text-white">{loan.filename}</span>
-                                                </div>
-                                            </td>
-                                            <td className="p-4 text-dark-300">{loan.loan_id}</td>
-                                            <td className="p-4 text-dark-300">{loan.borrower}</td>
-                                            <td className="p-4 text-center text-white">{loan.clause_count}</td>
-                                            <td className="p-4">
-                                                <div className="flex items-center justify-center gap-2">
-                                                    <span className="text-emerald-400">{loan.compliance.compliant}✓</span>
-                                                    <span className="text-red-400">{loan.compliance.non_compliant}✗</span>
-                                                    <span className="text-amber-400">{loan.compliance.pending}⏳</span>
-                                                </div>
-                                            </td>
-                                            <td className="p-4 text-center">
-                                                <span className={`px-3 py-1 rounded-full text-xs ${status.bg} ${status.color}`}>
-                                                    {status.status}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    )
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-
-            {/* Risk Items */}
-            {riskItems.length > 0 && (
-                <div className="glass rounded-xl p-6">
-                    <h2 className="text-lg font-semibold text-white mb-4">Risk Summary</h2>
-                    <div className="space-y-3">
-                        {riskItems.map((item, i) => (
-                            <div key={i} className="flex items-center justify-between p-4 bg-red-500/10 border border-red-500/20 rounded-lg">
-                                <div>
-                                    <p className="text-white">{item.borrower || item.loan_id}</p>
-                                    <p className="text-dark-400 text-sm">
-                                        {item.category} • KPI: {item.kpi || 'N/A'}
-                                    </p>
+            {/* Stats Row */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                {[
+                    { label: 'Documents', value: loans.length, icon: FileText, color: 'info' },
+                    { label: 'Compliant', value: totalCompliant, icon: CheckCircle, color: 'success' },
+                    { label: 'Non-Compliant', value: totalNonCompliant, icon: AlertTriangle, color: 'danger' },
+                    { label: 'Pending', value: totalPending, icon: Clock, color: 'warning' },
+                ].map((stat) => (
+                    <motion.div key={stat.label} variants={staggerItem}>
+                        <Card hoverable>
+                            <CardContent className="flex items-center gap-4">
+                                <div className={cn(
+                                    'w-12 h-12 rounded-xl flex items-center justify-center',
+                                    stat.color === 'success' && 'bg-accent-soft',
+                                    stat.color === 'info' && 'bg-info-soft',
+                                    stat.color === 'warning' && 'bg-warning-soft',
+                                    stat.color === 'danger' && 'bg-danger-soft',
+                                )}>
+                                    <stat.icon className={cn(
+                                        'w-6 h-6',
+                                        stat.color === 'success' && 'text-accent',
+                                        stat.color === 'info' && 'text-info',
+                                        stat.color === 'warning' && 'text-warning',
+                                        stat.color === 'danger' && 'text-danger',
+                                    )} />
                                 </div>
-                                {item.penalty && (
-                                    <span className="text-red-400 text-sm max-w-xs truncate">
-                                        {item.penalty}
-                                    </span>
+                                <div>
+                                    <p className="text-3xl font-bold text-text">{stat.value}</p>
+                                    <p className="text-sm text-text-secondary">{stat.label}</p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </motion.div>
+                ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Compliance Chart */}
+                <motion.div variants={staggerItem}>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Portfolio Compliance</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="h-48">
+                                {complianceData.length > 0 ? (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <PieChart>
+                                            <Pie
+                                                data={complianceData}
+                                                cx="50%"
+                                                cy="50%"
+                                                innerRadius={50}
+                                                outerRadius={70}
+                                                paddingAngle={4}
+                                                dataKey="value"
+                                            >
+                                                {complianceData.map((entry, index) => (
+                                                    <Cell key={index} fill={entry.color} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip
+                                                contentStyle={{
+                                                    background: '#fff',
+                                                    border: '1px solid #E2E8F0',
+                                                    borderRadius: '12px',
+                                                }}
+                                            />
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                ) : (
+                                    <div className="h-full flex items-center justify-center text-text-muted">
+                                        No compliance data
+                                    </div>
                                 )}
                             </div>
-                        ))}
-                    </div>
-                </div>
+                            <div className="flex justify-center gap-4 mt-4">
+                                {complianceData.map((item, i) => (
+                                    <div key={i} className="flex items-center gap-2">
+                                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
+                                        <span className="text-sm text-text-secondary">{item.name}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </motion.div>
+
+                {/* Documents/Loans List */}
+                <motion.div variants={staggerItem} className="lg:col-span-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Documents ({loans.length})</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            {loading ? (
+                                <div className="py-8 text-center">
+                                    <motion.div
+                                        animate={{ scale: [1, 1.1, 1] }}
+                                        transition={{ duration: 1.5, repeat: Infinity }}
+                                    >
+                                        <Briefcase className="w-8 h-8 text-accent mx-auto" />
+                                    </motion.div>
+                                </div>
+                            ) : loans.length === 0 ? (
+                                <div className="py-8 text-center">
+                                    <Briefcase className="w-12 h-12 text-text-muted mx-auto mb-3" />
+                                    <p className="text-text-secondary">No documents found</p>
+                                    <p className="text-text-muted text-sm mt-1">Upload documents to see them here</p>
+                                </div>
+                            ) : (
+                                loans.map((loan) => {
+                                    const totalObligations = (loan.compliance?.compliant || 0) +
+                                        (loan.compliance?.non_compliant || 0) +
+                                        (loan.compliance?.pending || 0)
+
+                                    return (
+                                        <div key={loan.document_id} className="border border-border rounded-xl overflow-hidden">
+                                            <motion.button
+                                                whileHover={{ backgroundColor: '#F8FAFC' }}
+                                                onClick={() => setExpandedLoan(expandedLoan === loan.document_id ? null : loan.document_id)}
+                                                className="w-full p-4 flex items-center justify-between text-left"
+                                            >
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="font-semibold text-text truncate">{loan.filename}</p>
+                                                    <p className="text-sm text-text-secondary">
+                                                        {loan.loan_id !== 'Not specified' ? loan.loan_id : 'No Loan ID'}
+                                                        {loan.borrower !== 'Not specified' && ` • ${loan.borrower}`}
+                                                    </p>
+                                                </div>
+                                                <div className="flex items-center gap-4 ml-4">
+                                                    <div className="flex gap-2">
+                                                        {(loan.compliance?.compliant || 0) > 0 && (
+                                                            <Badge variant="success">{loan.compliance.compliant}</Badge>
+                                                        )}
+                                                        {(loan.compliance?.non_compliant || 0) > 0 && (
+                                                            <Badge variant="danger">{loan.compliance.non_compliant}</Badge>
+                                                        )}
+                                                        {(loan.compliance?.pending || 0) > 0 && (
+                                                            <Badge variant="warning">{loan.compliance.pending}</Badge>
+                                                        )}
+                                                    </div>
+                                                    <motion.div
+                                                        animate={{ rotate: expandedLoan === loan.document_id ? 180 : 0 }}
+                                                    >
+                                                        <ChevronDown className="w-5 h-5 text-text-muted" />
+                                                    </motion.div>
+                                                </div>
+                                            </motion.button>
+
+                                            <AnimatePresence>
+                                                {expandedLoan === loan.document_id && (
+                                                    <motion.div
+                                                        variants={expandVariants}
+                                                        initial="collapsed"
+                                                        animate="expanded"
+                                                        exit="collapsed"
+                                                        className="border-t border-border bg-background overflow-hidden"
+                                                    >
+                                                        <div className="p-4 grid grid-cols-4 gap-4 text-sm">
+                                                            <div>
+                                                                <p className="text-text-muted">Clauses</p>
+                                                                <p className="text-text font-medium">{loan.clause_count || 0}</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-text-muted">Obligations</p>
+                                                                <p className="text-text font-medium">{totalObligations}</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-text-muted">Compliance Rate</p>
+                                                                <p className="text-text font-medium">
+                                                                    {totalObligations > 0
+                                                                        ? Math.round(((loan.compliance?.compliant || 0) / totalObligations) * 100)
+                                                                        : 0}%
+                                                                </p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-text-muted">Status</p>
+                                                                <p className={cn(
+                                                                    'font-medium',
+                                                                    loan.processed ? 'text-accent' : 'text-warning'
+                                                                )}>
+                                                                    {loan.processed ? 'Processed' : 'Processing...'}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    </motion.div>
+                                                )}
+                                            </AnimatePresence>
+                                        </div>
+                                    )
+                                })
+                            )}
+                        </CardContent>
+                    </Card>
+                </motion.div>
+            </div>
+
+            {/* High Risk Items */}
+            {risks.length > 0 && (
+                <motion.div variants={staggerItem}>
+                    <Card>
+                        <CardHeader>
+                            <div className="flex items-center justify-between">
+                                <CardTitle>High Risk Items</CardTitle>
+                                <Badge variant="danger">{risks.length} non-compliant</Badge>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            {risks.map((risk) => (
+                                <motion.div
+                                    key={risk.obligation_id}
+                                    whileHover={{ x: 4 }}
+                                    className="p-4 bg-danger-soft border border-danger/20 rounded-xl"
+                                >
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <AlertTriangle className="w-4 h-4 text-danger" />
+                                        <span className="text-text font-medium">{risk.kpi}</span>
+                                    </div>
+                                    <div className="flex gap-4 text-sm text-text-secondary">
+                                        <span>Target: {risk.target || '-'}</span>
+                                        <span>Loan: {risk.loan_id || '-'}</span>
+                                        <Badge variant={
+                                            risk.category === 'Environmental' ? 'environmental' :
+                                                risk.category === 'Social' ? 'social' : 'governance'
+                                        }>{risk.category}</Badge>
+                                    </div>
+                                </motion.div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                </motion.div>
             )}
-        </div>
+        </motion.div>
     )
 }

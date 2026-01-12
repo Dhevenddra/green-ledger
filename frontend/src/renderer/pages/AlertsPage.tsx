@@ -1,9 +1,9 @@
 /**
- * Alerts Page
- * 
- * Shows compliance alerts and deadline reminders.
+ * Alerts Page - Animated Alert Cards
+ * Light theme with danger/warning theming
  */
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
     AlertTriangle,
     Clock,
@@ -12,6 +12,10 @@ import {
     CheckCircle,
 } from 'lucide-react'
 import { complianceApi } from '../services/api'
+import { cn, staggerContainer, staggerItem, listItemVariants } from '../utils/motion'
+import { Button } from '../components/ui/Button'
+import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
+import { Badge } from '../components/ui/Badge'
 
 interface Alert {
     id: number
@@ -55,19 +59,19 @@ export default function AlertsPage() {
 
     const getAlertIcon = (type: string) => {
         switch (type) {
-            case 'breach': return <XCircle className="w-5 h-5 text-red-400" />
-            case 'deadline': return <Clock className="w-5 h-5 text-amber-400" />
-            case 'missing_report': return <AlertTriangle className="w-5 h-5 text-blue-400" />
-            default: return <Bell className="w-5 h-5 text-dark-400" />
+            case 'breach': return <XCircle className="w-5 h-5 text-danger" />
+            case 'deadline': return <Clock className="w-5 h-5 text-warning" />
+            case 'missing_report': return <AlertTriangle className="w-5 h-5 text-info" />
+            default: return <Bell className="w-5 h-5 text-text-muted" />
         }
     }
 
-    const getAlertBadge = (type: string) => {
+    const getAlertTheme = (type: string) => {
         switch (type) {
-            case 'breach': return 'badge-non-compliant'
-            case 'deadline': return 'badge-pending'
-            case 'missing_report': return 'badge-missing'
-            default: return ''
+            case 'breach': return 'border-l-danger'
+            case 'deadline': return 'border-l-warning'
+            case 'missing_report': return 'border-l-info'
+            default: return 'border-l-border'
         }
     }
 
@@ -86,119 +90,149 @@ export default function AlertsPage() {
     const missingCount = activeAlerts.filter(a => a.alert_type === 'missing_report').length
 
     return (
-        <div className="space-y-6 animate-fade-in">
+        <motion.div
+            variants={staggerContainer}
+            initial="initial"
+            animate="animate"
+            className="space-y-8"
+        >
             {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-white">Compliance Alerts</h1>
-                    <p className="text-dark-400 mt-1">
-                        Monitor ESG breaches, deadlines, and missing reports
-                    </p>
+            <motion.div variants={staggerItem} className="gradient-header rounded-card p-8 -mx-8 -mt-8 mb-8">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-display text-text">Compliance Alerts</h1>
+                        <p className="text-text-secondary mt-2">
+                            Monitor ESG breaches, deadlines, and missing reports
+                        </p>
+                    </div>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={showResolved}
+                            onChange={(e) => setShowResolved(e.target.checked)}
+                            className="w-4 h-4 rounded border-border bg-surface text-accent focus:ring-accent"
+                        />
+                        <span className="text-text-secondary text-sm">Show resolved</span>
+                    </label>
                 </div>
-                <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                        type="checkbox"
-                        checked={showResolved}
-                        onChange={(e) => setShowResolved(e.target.checked)}
-                        className="w-4 h-4 rounded border-dark-600 bg-dark-800 text-primary-500 focus:ring-primary-500"
-                    />
-                    <span className="text-dark-400 text-sm">Show resolved</span>
-                </label>
-            </div>
+            </motion.div>
 
             {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="glass rounded-xl p-4 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center">
-                        <XCircle className="w-6 h-6 text-red-400" />
-                    </div>
-                    <div>
-                        <p className="text-2xl font-bold text-white">{breachCount}</p>
-                        <p className="text-dark-400 text-sm">ESG Breaches</p>
-                    </div>
-                </div>
-
-                <div className="glass rounded-xl p-4 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center">
-                        <Clock className="w-6 h-6 text-amber-400" />
-                    </div>
-                    <div>
-                        <p className="text-2xl font-bold text-white">{deadlineCount}</p>
-                        <p className="text-dark-400 text-sm">Upcoming Deadlines</p>
-                    </div>
-                </div>
-
-                <div className="glass rounded-xl p-4 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-blue-500/20 flex items-center justify-center">
-                        <AlertTriangle className="w-6 h-6 text-blue-400" />
-                    </div>
-                    <div>
-                        <p className="text-2xl font-bold text-white">{missingCount}</p>
-                        <p className="text-dark-400 text-sm">Missing Reports</p>
-                    </div>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {[
+                    { label: 'ESG Breaches', value: breachCount, icon: XCircle, color: 'danger' },
+                    { label: 'Upcoming Deadlines', value: deadlineCount, icon: Clock, color: 'warning' },
+                    { label: 'Missing Reports', value: missingCount, icon: AlertTriangle, color: 'info' },
+                ].map((stat, i) => (
+                    <motion.div key={stat.label} variants={staggerItem}>
+                        <Card hoverable>
+                            <CardContent className="flex items-center gap-4">
+                                <div className={cn(
+                                    'w-12 h-12 rounded-xl flex items-center justify-center',
+                                    stat.color === 'danger' && 'bg-danger-soft',
+                                    stat.color === 'warning' && 'bg-warning-soft',
+                                    stat.color === 'info' && 'bg-info-soft',
+                                )}>
+                                    <stat.icon className={cn(
+                                        'w-6 h-6',
+                                        stat.color === 'danger' && 'text-danger',
+                                        stat.color === 'warning' && 'text-warning',
+                                        stat.color === 'info' && 'text-info',
+                                    )} />
+                                </div>
+                                <div>
+                                    <p className="text-3xl font-bold text-text">{stat.value}</p>
+                                    <p className="text-sm text-text-secondary">{stat.label}</p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </motion.div>
+                ))}
             </div>
 
             {/* Alerts List */}
             <div className="space-y-4">
                 {loading ? (
-                    <div className="glass rounded-xl p-12 text-center">
-                        <div className="loading-pulse inline-block">
-                            <Bell className="w-8 h-8 text-primary-500" />
-                        </div>
-                    </div>
+                    <Card>
+                        <CardContent className="py-12 text-center">
+                            <motion.div
+                                animate={{ scale: [1, 1.1, 1] }}
+                                transition={{ duration: 1.5, repeat: Infinity }}
+                            >
+                                <Bell className="w-8 h-8 text-accent mx-auto" />
+                            </motion.div>
+                        </CardContent>
+                    </Card>
                 ) : alerts.length === 0 ? (
-                    <div className="glass rounded-xl p-12 text-center">
-                        <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto mb-4" />
-                        <p className="text-white font-semibold">All Clear!</p>
-                        <p className="text-dark-400 text-sm mt-1">No active alerts</p>
-                    </div>
+                    <Card>
+                        <CardContent className="py-12 text-center">
+                            <CheckCircle className="w-12 h-12 text-accent mx-auto mb-4" />
+                            <p className="text-text font-semibold">All Clear!</p>
+                            <p className="text-text-secondary text-sm mt-1">No active alerts</p>
+                        </CardContent>
+                    </Card>
                 ) : (
-                    alerts.map((alert) => (
-                        <div
-                            key={alert.id}
-                            className={`glass rounded-xl p-6 ${alert.is_resolved ? 'opacity-50' : ''}`}
-                        >
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-start gap-4">
-                                    {getAlertIcon(alert.alert_type)}
-                                    <div>
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <span className={`px-3 py-1 rounded-full text-xs ${getAlertBadge(alert.alert_type)}`}>
-                                                {alert.alert_type.replace('_', ' ')}
-                                            </span>
-                                            {alert.is_resolved && (
-                                                <span className="badge-compliant px-3 py-1 rounded-full text-xs">
-                                                    Resolved
-                                                </span>
-                                            )}
-                                        </div>
-                                        <p className="text-white">{alert.message}</p>
-                                        <div className="flex items-center gap-4 mt-2 text-sm text-dark-400">
-                                            {alert.due_date && (
-                                                <span>Due: {formatDate(alert.due_date)}</span>
-                                            )}
-                                            <span>Created: {formatDate(alert.created_date)}</span>
-                                            {alert.obligation_kpi && (
-                                                <span>KPI: {alert.obligation_kpi}</span>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
+                    <AnimatePresence>
+                        {alerts.map((alert) => (
+                            <motion.div
+                                key={alert.id}
+                                variants={listItemVariants}
+                                initial="initial"
+                                animate="animate"
+                                exit="exit"
+                                whileHover={{ x: 4 }}
+                            >
+                                <Card className={cn(
+                                    'border-l-4',
+                                    getAlertTheme(alert.alert_type),
+                                    alert.is_resolved && 'opacity-50'
+                                )}>
+                                    <CardContent>
+                                        <div className="flex items-start justify-between">
+                                            <div className="flex items-start gap-4">
+                                                {getAlertIcon(alert.alert_type)}
+                                                <div>
+                                                    <div className="flex items-center gap-2 mb-2">
+                                                        <Badge variant={
+                                                            alert.alert_type === 'breach' ? 'danger' :
+                                                                alert.alert_type === 'deadline' ? 'warning' : 'info'
+                                                        }>
+                                                            {alert.alert_type.replace('_', ' ')}
+                                                        </Badge>
+                                                        {alert.is_resolved && (
+                                                            <Badge variant="success">Resolved</Badge>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-text">{alert.message}</p>
+                                                    <div className="flex items-center gap-4 mt-2 text-sm text-text-muted">
+                                                        {alert.due_date && (
+                                                            <span>Due: {formatDate(alert.due_date)}</span>
+                                                        )}
+                                                        <span>Created: {formatDate(alert.created_date)}</span>
+                                                        {alert.obligation_kpi && (
+                                                            <span>KPI: {alert.obligation_kpi}</span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
 
-                                {!alert.is_resolved && (
-                                    <button
-                                        onClick={() => handleResolve(alert.id)}
-                                        className="px-4 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg text-sm text-white transition-colors"
-                                    >
-                                        Mark Resolved
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    ))
+                                            {!alert.is_resolved && (
+                                                <Button
+                                                    onClick={() => handleResolve(alert.id)}
+                                                    variant="secondary"
+                                                    size="sm"
+                                                >
+                                                    Mark Resolved
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            </motion.div>
+                        ))}
+                    </AnimatePresence>
                 )}
             </div>
-        </div>
+        </motion.div>
     )
 }

@@ -1,10 +1,9 @@
 /**
- * RAG Chat Page
- * 
- * Natural language querying with mandatory citations.
- * v1.1: Requires scope selection (loan or document) before querying.
+ * Chat Page - Premium Floating Chat Interface
+ * Light theme with gradient header and source pills
  */
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, FormEvent } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
     Send,
     FileText,
@@ -12,8 +11,14 @@ import {
     Sparkles,
     Shield,
     ChevronDown,
+    Bot,
+    User,
 } from 'lucide-react'
 import { chatApi, documentsApi } from '../services/api'
+import { cn, chatBubbleVariants, staggerItem } from '../utils/motion'
+import { Button } from '../components/ui/Button'
+import { Card, CardContent } from '../components/ui/Card'
+import { Badge } from '../components/ui/Badge'
 
 interface ChatMessage {
     id: number
@@ -56,7 +61,6 @@ export default function ChatPage() {
     const messagesEndRef = useRef<HTMLDivElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
 
-    // Load documents for scope selection
     useEffect(() => {
         const loadDocuments = async () => {
             try {
@@ -73,7 +77,6 @@ export default function ChatPage() {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }, [messages])
 
-    // Get unique loans from documents
     const uniqueLoans = Array.from(
         new Map(
             documents
@@ -82,16 +85,15 @@ export default function ChatPage() {
         ).values()
     )
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault()
         if (!input.trim() || loading) return
 
-        // Check if scope is selected (MANDATORY)
         if (!selectedScope) {
             const warningMessage: ChatMessage = {
                 id: Date.now(),
                 role: 'assistant',
-                content: 'Please select a loan or document scope before asking questions. This is required for accurate, scoped answers.',
+                content: 'Please select a loan or document scope before asking questions.',
                 isRefusal: true,
             }
             setMessages(prev => [...prev, warningMessage])
@@ -109,7 +111,6 @@ export default function ChatPage() {
         setLoading(true)
 
         try {
-            // Build scope object based on selection
             const scope = selectedScope.type === 'loan'
                 ? { loan_id: selectedScope.value as string }
                 : { document_id: selectedScope.value as number }
@@ -129,7 +130,7 @@ export default function ChatPage() {
             const errorMessage: ChatMessage = {
                 id: Date.now() + 1,
                 role: 'assistant',
-                content: 'INSUFFICIENT DATA — CANNOT ANSWER. An error occurred while processing your query. Please try again.',
+                content: 'An error occurred while processing your query. Please try again.',
                 isRefusal: true,
             }
             setMessages(prev => [...prev, errorMessage])
@@ -150,208 +151,222 @@ export default function ChatPage() {
     }
 
     return (
-        <div className="flex flex-col h-[calc(100vh-8rem)] animate-fade-in">
+        <motion.div
+            variants={staggerItem}
+            initial="initial"
+            animate="animate"
+            className="flex flex-col h-[calc(100vh-8rem)]"
+        >
             {/* Header */}
-            <div className="mb-6">
-                <h1 className="text-3xl font-bold text-white">Ask GreenLedger</h1>
-                <p className="text-dark-400 mt-1">
+            <div className="gradient-header rounded-card p-8 -mx-8 -mt-8 mb-6">
+                <h1 className="text-display text-text">Ask GreenLedger</h1>
+                <p className="text-text-secondary mt-2">
                     Query your ESG obligations using natural language • All answers include source citations
                 </p>
             </div>
 
-            {/* Scope Selector - MANDATORY */}
+            {/* Scope Selector */}
             <div className="mb-4 flex items-center gap-4">
-                <div className="flex items-center gap-2 text-dark-400">
+                <div className="flex items-center gap-2 text-text-secondary">
                     <Shield className="w-4 h-4" />
                     <span className="text-sm font-medium">Scope:</span>
                 </div>
                 <div className="relative">
-                    <button
+                    <Button
                         onClick={() => setShowScopeDropdown(!showScopeDropdown)}
-                        className={`px-4 py-2 rounded-lg flex items-center gap-2 transition-colors ${selectedScope
-                                ? 'bg-primary-600/20 border border-primary-500/50 text-primary-300'
-                                : 'bg-amber-600/20 border border-amber-500/50 text-amber-300'
-                            }`}
+                        variant={selectedScope ? 'secondary' : 'outline'}
+                        size="sm"
                     >
-                        {selectedScope ? (
-                            <>
-                                <span>{selectedScope.label}</span>
-                                <ChevronDown className="w-4 h-4" />
-                            </>
-                        ) : (
-                            <>
-                                <span>Select loan or document</span>
-                                <ChevronDown className="w-4 h-4" />
-                            </>
+                        <span>{selectedScope?.label || 'Select loan or document'}</span>
+                        <ChevronDown className="w-4 h-4" />
+                    </Button>
+
+                    <AnimatePresence>
+                        {showScopeDropdown && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -10 }}
+                                className="absolute top-full left-0 mt-2 w-80 bg-surface border border-border rounded-card shadow-float z-10 max-h-80 overflow-auto"
+                            >
+                                <div className="p-2 border-b border-border">
+                                    <p className="text-xs text-text-muted px-2 py-1 uppercase">By Loan</p>
+                                    {uniqueLoans.length > 0 ? (
+                                        uniqueLoans.map((loan) => (
+                                            <button
+                                                key={loan.loan_id}
+                                                onClick={() => handleScopeSelect('loan', loan.loan_id, `Loan: ${loan.loan_id}`)}
+                                                className="w-full px-3 py-2 text-left hover:bg-background rounded-lg text-sm text-text flex justify-between items-center"
+                                            >
+                                                <span>{loan.loan_id}</span>
+                                                <span className="text-text-muted text-xs">{loan.borrower}</span>
+                                            </button>
+                                        ))
+                                    ) : (
+                                        <p className="px-3 py-2 text-text-muted text-sm">No loans available</p>
+                                    )}
+                                </div>
+
+                                <div className="p-2">
+                                    <p className="text-xs text-text-muted px-2 py-1 uppercase">By Document</p>
+                                    {documents.length > 0 ? (
+                                        documents.map((doc) => (
+                                            <button
+                                                key={doc.id}
+                                                onClick={() => handleScopeSelect('document', doc.id, `Doc: ${doc.filename.slice(0, 30)}...`)}
+                                                className="w-full px-3 py-2 text-left hover:bg-background rounded-lg text-sm text-text"
+                                            >
+                                                <div className="truncate">{doc.filename}</div>
+                                                <div className="text-xs text-text-muted">{doc.loan_id || 'No loan ID'}</div>
+                                            </button>
+                                        ))
+                                    ) : (
+                                        <p className="px-3 py-2 text-text-muted text-sm">No documents available</p>
+                                    )}
+                                </div>
+                            </motion.div>
                         )}
-                    </button>
-
-                    {showScopeDropdown && (
-                        <div className="absolute top-full left-0 mt-1 w-80 bg-dark-800 border border-dark-600 rounded-lg shadow-xl z-10 max-h-80 overflow-auto">
-                            {/* Loans Section */}
-                            <div className="p-2 border-b border-dark-600">
-                                <p className="text-xs text-dark-500 px-2 py-1 uppercase tracking-wider">By Loan</p>
-                                {uniqueLoans.length > 0 ? (
-                                    uniqueLoans.map((loan) => (
-                                        <button
-                                            key={loan.loan_id}
-                                            onClick={() => handleScopeSelect('loan', loan.loan_id, `Loan: ${loan.loan_id}`)}
-                                            className="w-full px-3 py-2 text-left hover:bg-dark-700 rounded text-sm text-white flex justify-between items-center"
-                                        >
-                                            <span>{loan.loan_id}</span>
-                                            <span className="text-dark-500 text-xs">{loan.borrower}</span>
-                                        </button>
-                                    ))
-                                ) : (
-                                    <p className="px-3 py-2 text-dark-500 text-sm">No loans available</p>
-                                )}
-                            </div>
-
-                            {/* Documents Section */}
-                            <div className="p-2">
-                                <p className="text-xs text-dark-500 px-2 py-1 uppercase tracking-wider">By Document</p>
-                                {documents.length > 0 ? (
-                                    documents.map((doc) => (
-                                        <button
-                                            key={doc.id}
-                                            onClick={() => handleScopeSelect('document', doc.id, `Doc: ${doc.filename.slice(0, 30)}...`)}
-                                            className="w-full px-3 py-2 text-left hover:bg-dark-700 rounded text-sm text-white"
-                                        >
-                                            <div className="truncate">{doc.filename}</div>
-                                            <div className="text-xs text-dark-500">{doc.loan_id || 'No loan ID'}</div>
-                                        </button>
-                                    ))
-                                ) : (
-                                    <p className="px-3 py-2 text-dark-500 text-sm">No documents available</p>
-                                )}
-                            </div>
-                        </div>
-                    )}
+                    </AnimatePresence>
                 </div>
                 {!selectedScope && (
-                    <span className="text-amber-400 text-sm">⚠ Required for queries</span>
+                    <Badge variant="warning">Required for queries</Badge>
                 )}
             </div>
 
             {/* Chat Area */}
-            <div className="flex-1 glass rounded-xl overflow-hidden flex flex-col">
-                {/* Messages */}
-                <div className="flex-1 overflow-auto p-6 space-y-6">
+            <Card className="flex-1 flex flex-col overflow-hidden">
+                <CardContent className="flex-1 overflow-auto space-y-4">
                     {messages.length === 0 ? (
-                        <div className="h-full flex flex-col items-center justify-center text-center">
-                            <div className="w-16 h-16 rounded-2xl bg-primary-500/20 flex items-center justify-center mb-4">
-                                <Sparkles className="w-8 h-8 text-primary-400" />
-                            </div>
-                            <h3 className="text-xl font-semibold text-white mb-2">
+                        <div className="h-full flex flex-col items-center justify-center text-center py-12">
+                            <motion.div
+                                whileHover={{ scale: 1.05 }}
+                                className="w-16 h-16 rounded-2xl bg-gradient-to-br from-accent to-accent-light flex items-center justify-center mb-4 shadow-glow"
+                            >
+                                <Sparkles className="w-8 h-8 text-white" />
+                            </motion.div>
+                            <h3 className="text-xl font-semibold text-text mb-2">
                                 Ask about your ESG obligations
                             </h3>
-                            <p className="text-dark-400 max-w-md mb-6">
+                            <p className="text-text-secondary max-w-md mb-6">
                                 {selectedScope
                                     ? `Querying: ${selectedScope.label}`
-                                    : 'First, select a loan or document scope above, then ask your question.'}
+                                    : 'First, select a loan or document scope above.'}
                             </p>
 
-                            {/* Example Queries */}
                             <div className="grid grid-cols-2 gap-3 max-w-2xl">
                                 {exampleQueries.map((query, i) => (
-                                    <button
+                                    <motion.button
                                         key={i}
+                                        whileHover={{ scale: 1.02, y: -2 }}
                                         onClick={() => handleExampleClick(query)}
-                                        className="p-3 bg-dark-800 hover:bg-dark-700 rounded-lg text-left text-sm text-dark-300 hover:text-white transition-colors"
+                                        className="p-4 bg-background border border-border hover:border-accent/50 rounded-xl text-left text-sm text-text-secondary hover:text-text transition-all"
                                     >
                                         "{query}"
-                                    </button>
+                                    </motion.button>
                                 ))}
                             </div>
                         </div>
                     ) : (
-                        messages.map((message) => (
-                            <div
-                                key={message.id}
-                                className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                            >
-                                <div className={`chat-bubble ${message.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-assistant'}`}>
-                                    {/* Refusal Warning */}
-                                    {message.isRefusal && (
-                                        <div className="flex items-center gap-2 mb-3 text-amber-400">
-                                            <AlertTriangle className="w-4 h-4" />
-                                            <span className="text-sm font-medium">Insufficient Data</span>
+                        <AnimatePresence>
+                            {messages.map((message) => (
+                                <motion.div
+                                    key={message.id}
+                                    variants={chatBubbleVariants}
+                                    initial="initial"
+                                    animate="animate"
+                                    className={cn('flex gap-3', message.role === 'user' ? 'justify-end' : 'justify-start')}
+                                >
+                                    {message.role === 'assistant' && (
+                                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-accent-light flex items-center justify-center flex-shrink-0">
+                                            <Bot className="w-4 h-4 text-white" />
                                         </div>
                                     )}
 
-                                    {/* Message Content */}
-                                    <p className="whitespace-pre-wrap">{message.content}</p>
-
-                                    {/* Sources */}
-                                    {message.sources && message.sources.length > 0 && (
-                                        <div className="mt-4 pt-4 border-t border-dark-600">
-                                            <p className="text-xs text-dark-400 mb-2">Sources:</p>
-                                            <div className="space-y-2">
-                                                {message.sources.map((source, i) => (
-                                                    <div key={i} className="source-citation flex items-start gap-2">
-                                                        <FileText className="w-3 h-3 mt-0.5 text-dark-400 flex-shrink-0" />
-                                                        <div>
-                                                            <span className="text-primary-400">
-                                                                {source.document}, Page {source.page}
-                                                            </span>
-                                                            <p className="text-dark-400 mt-1 line-clamp-2">{source.text}</p>
-                                                        </div>
-                                                    </div>
-                                                ))}
+                                    <div className={cn(
+                                        'max-w-[75%] rounded-2xl px-4 py-3',
+                                        message.role === 'user'
+                                            ? 'bg-gradient-to-r from-accent to-accent-light text-white'
+                                            : message.isRefusal
+                                                ? 'bg-warning-soft border border-warning/30 text-text'
+                                                : 'bg-background border border-border text-text'
+                                    )}>
+                                        {message.isRefusal && (
+                                            <div className="flex items-center gap-2 mb-2 text-warning">
+                                                <AlertTriangle className="w-4 h-4" />
+                                                <span className="text-sm font-medium">Insufficient Data</span>
                                             </div>
+                                        )}
+
+                                        <p className="whitespace-pre-wrap">{message.content}</p>
+
+                                        {message.sources && message.sources.length > 0 && (
+                                            <div className="mt-3 pt-3 border-t border-border">
+                                                <p className="text-xs text-text-muted mb-2">Sources:</p>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {message.sources.map((source, i) => (
+                                                        <span key={i} className="source-pill">
+                                                            <FileText className="w-3 h-3" />
+                                                            {source.document}, p.{source.page}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {message.role === 'user' && (
+                                        <div className="w-8 h-8 rounded-lg bg-text flex items-center justify-center flex-shrink-0">
+                                            <User className="w-4 h-4 text-surface" />
                                         </div>
                                     )}
-                                </div>
-                            </div>
-                        ))
+                                </motion.div>
+                            ))}
+                        </AnimatePresence>
                     )}
 
-                    {/* Loading indicator */}
                     {loading && (
-                        <div className="flex justify-start">
-                            <div className="chat-bubble chat-bubble-assistant">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-primary-400 rounded-full animate-bounce" />
-                                    <div className="w-2 h-2 bg-primary-400 rounded-full animate-bounce delay-100" />
-                                    <div className="w-2 h-2 bg-primary-400 rounded-full animate-bounce delay-200" />
+                        <div className="flex gap-3 justify-start">
+                            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-accent-light flex items-center justify-center animate-pulse">
+                                <Bot className="w-4 h-4 text-white" />
+                            </div>
+                            <div className="bg-background border border-border rounded-2xl px-4 py-3">
+                                <div className="flex items-center gap-1">
+                                    <div className="w-2 h-2 bg-accent rounded-full animate-bounce" />
+                                    <div className="w-2 h-2 bg-accent rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
+                                    <div className="w-2 h-2 bg-accent rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
                                 </div>
                             </div>
                         </div>
                     )}
 
                     <div ref={messagesEndRef} />
-                </div>
+                </CardContent>
 
                 {/* Input */}
-                <form onSubmit={handleSubmit} className="p-4 border-t border-dark-700">
-                    <div className="flex items-center gap-4">
+                <form onSubmit={handleSubmit} className="p-4 border-t border-border">
+                    <div className="flex items-center gap-3">
                         <input
                             ref={inputRef}
                             type="text"
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             placeholder={selectedScope
-                                ? "Ask about ESG obligations, compliance, or deadlines..."
-                                : "⚠ Select a scope first, then ask your question..."
+                                ? "Ask about ESG obligations..."
+                                : "Select a scope first..."
                             }
-                            className="flex-1 px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-white placeholder-dark-500 focus:outline-none focus:border-primary-500"
+                            className="input"
                             disabled={loading}
                         />
-                        <button
+                        <Button
                             type="submit"
                             disabled={!input.trim() || loading}
-                            className="p-3 bg-primary-600 hover:bg-primary-500 disabled:bg-dark-700 disabled:cursor-not-allowed rounded-lg text-white transition-colors"
+                            variant="primary"
                         >
                             <Send className="w-5 h-5" />
-                        </button>
+                        </Button>
                     </div>
-                    <p className="text-xs text-dark-500 mt-2 text-center">
-                        {selectedScope
-                            ? `Scope: ${selectedScope.label} • All answers are grounded in your documents.`
-                            : 'Select a loan or document to enable queries.'}
-                    </p>
                 </form>
-            </div>
-        </div>
+            </Card>
+        </motion.div>
     )
 }
