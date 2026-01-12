@@ -9,16 +9,30 @@ export function DocsLayout({ children }: { children: React.ReactNode }) {
     const [searchOpen, setSearchOpen] = useState(false)
 
     return (
-        <div className="min-h-screen bg-background">
+        <div className="min-h-screen bg-background overflow-hidden">
+            {/* Fixed Sidebar */}
             <Sidebar />
+
+            {/* Fixed Header */}
             <Header onSearchOpen={() => setSearchOpen(true)} />
+
+            {/* Command Palette */}
             <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
+
+            {/* Scrollable Viewport */}
             <main
-                className="min-h-screen"
-                style={{ paddingLeft: '256px', paddingTop: '64px' }}
+                className="fixed overflow-y-auto"
+                style={{
+                    left: '256px',
+                    top: '64px',
+                    right: 0,
+                    bottom: 0
+                }}
             >
-                <div className="w-full max-w-4xl mx-auto px-6 py-10">
-                    {children}
+                <div className="flex justify-center w-full">
+                    <div className="w-full max-w-4xl px-10 py-12">
+                        {children}
+                    </div>
                 </div>
             </main>
         </div>

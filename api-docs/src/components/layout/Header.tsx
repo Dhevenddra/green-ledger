@@ -29,21 +29,23 @@ export function Header({ onSearchOpen }: HeaderProps) {
                 <button
                     onClick={onSearchOpen}
                     className={cn(
-                        'flex items-center gap-3 px-4 py-2 rounded-lg border border-border',
+                        'flex items-center justify-between px-4 py-2.5 rounded-lg border border-border',
                         'bg-muted/50 text-muted-foreground text-sm',
                         'hover:border-accent/30 hover:bg-muted transition-all duration-150',
-                        'w-80'
+                        'w-96'
                     )}
                 >
-                    <Search className="w-4 h-4" />
-                    <span>Search docs...</span>
-                    <kbd className="ml-auto text-xs bg-background px-2 py-0.5 rounded border border-border">
+                    <div className="flex items-center gap-3">
+                        <Search className="w-4 h-4" />
+                        <span>Search docs...</span>
+                    </div>
+                    <kbd className="text-xs bg-background px-2 py-0.5 rounded border border-border">
                         ⌘K
                     </kbd>
                 </button>
 
                 {/* Right side */}
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-5">
                     {/* Theme toggle */}
                     {mounted && (
                         <motion.button
@@ -64,7 +66,7 @@ export function Header({ onSearchOpen }: HeaderProps) {
 
                     {/* GitHub */}
                     <a
-                        href="https://github.com/greenledger"
+                        href="https://github.com/Dhevenddra/green-ledger"
                         target="_blank"
                         rel="noopener noreferrer"
                         className={cn(
@@ -76,7 +78,7 @@ export function Header({ onSearchOpen }: HeaderProps) {
                     </a>
 
                     {/* API Status */}
-                    <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 text-accent text-sm ml-2">
+                    <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 text-accent text-sm">
                         <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
                         <span className="font-medium">API Online</span>
                     </div>

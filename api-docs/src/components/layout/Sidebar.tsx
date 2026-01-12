@@ -75,7 +75,7 @@ export function Sidebar() {
     return (
         <aside className="fixed top-0 left-0 h-screen w-64 border-r border-border bg-surface/80 backdrop-blur-xl z-40">
             {/* Logo */}
-            <div className="h-16 flex items-center gap-3 px-6 border-b border-border">
+            <Link href="/" className="h-16 flex items-center gap-3 px-6 border-b border-border hover:bg-muted/50 transition-colors">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-accent-dark flex items-center justify-center">
                     <Leaf className="w-5 h-5 text-white" />
                 </div>
@@ -83,7 +83,7 @@ export function Sidebar() {
                     <span className="font-bold text-foreground">GreenLedger</span>
                     <span className="text-xs text-muted-foreground ml-1">Docs</span>
                 </div>
-            </div>
+            </Link>
 
             {/* Navigation */}
             <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-4rem)]">
