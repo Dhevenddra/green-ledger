@@ -22,7 +22,7 @@ This guide covers all methods to run, deploy, and distribute GreenLedger.
 
 | Software | Version | Purpose |
 |----------|---------|---------|
-| Python | 3.11+ | Backend runtime |
+| Python | 3.11 (exact) | Backend runtime (3.14 not supported) |
 | Node.js | 18+ | Frontend tooling |
 | Git | Any | Version control |
 | Ollama | Latest | Local LLM server |
@@ -246,7 +246,7 @@ For full desktop distribution, you need to bundle Python:
 
 #### Option A: Require Python Pre-installed
 
-Users must install Python 3.11+ separately.
+Users must install Python 3.11 (exact version) separately. Python 3.14 is not supported.
 
 **Pros**: Smaller package size
 **Cons**: User setup required

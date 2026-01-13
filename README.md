@@ -24,7 +24,7 @@ GreenLedger turns loan agreements into living ESG systems — extracting, tracki
 
 ## Prerequisites
 
-- Python 3.10+
+- Python 3.11 (exact - 3.14 is not supported due to ML package compatibility)
 - Node.js 18+
 - Ollama (for local LLM inference)
 

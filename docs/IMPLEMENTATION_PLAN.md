@@ -175,7 +175,7 @@ alerts (id, obligation_id, alert_type, message, due_date, is_resolved)
 ## Running the Application
 
 ### Prerequisites
-- Python 3.11+
+- Python 3.11 (exact - required for ML package compatibility)
 - Node.js 18+
 - Ollama (for local LLM)
 
