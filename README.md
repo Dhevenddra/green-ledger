@@ -29,7 +29,7 @@ GreenLedger turns loan agreements into living ESG systems — extracting, tracki
 - **Frontend**: Electron + React + TypeScript + Tailwind CSS
 - **Backend**: Python + FastAPI + SQLite
 - **RAG**: ChromaDB + BGE Embeddings
-- **LLM**: Ollama + Mistral 7B (local inference)
+- **LLM**: Ollama + Llama 3.2 (local inference)
 
 ## Prerequisites
 
@@ -39,12 +39,12 @@ GreenLedger turns loan agreements into living ESG systems — extracting, tracki
 
 ## Quick Start
 
-### 1. Install Ollama and Mistral
+### 1. Install Ollama and Llama 3.2
 
 ```bash
 # Install Ollama from https://ollama.ai
-# Then pull the Mistral model
-ollama pull mistral
+# Then pull the Llama 3.2 model
+ollama pull llama3.2:latest
 ```
 
 ### 2. Set Up Backend
@@ -134,4 +134,6 @@ MIT License
 
 ## Authors
 
-Built for the Greener Lending Hackathon 2024.
+Built for the LMA Edge Hackathon 2026.
+
+**Dhevenddra** - [LinkedIn](https://www.linkedin.com/in/dhevenddra)
