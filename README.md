@@ -4,7 +4,16 @@
 
 GreenLedger turns loan agreements into living ESG systems — extracting, tracking, and verifying sustainability obligations with AI.
 
-![GreenLedger Dashboard](./assets/dashboard-preview.png)
+![GreenLedger](./media/Green_Ledger_Thumbnail.png)
+
+## 🔗 Quick Links
+
+| Resource | Link |
+|----------|------|
+| 🎬 **Overview Video** | [Watch on Vimeo](https://vimeo.com/1154059795?fl=tl&fe=ec) |
+| 🖥️ **Demo Video** | [Watch on Vimeo](https://vimeo.com/1154073873?fl=tl&fe=ec) |
+| 💻 **GitHub Repo** | [github.com/Dhevenddra/green-ledger](https://github.com/Dhevenddra/green-ledger) |
+| 📖 **API Docs** | [greenledger-docs.vercel.app](https://greenledger-docs.vercel.app/) |
 
 ## Features
 
