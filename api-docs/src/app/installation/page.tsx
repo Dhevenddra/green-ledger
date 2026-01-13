@@ -40,7 +40,7 @@ export default function InstallationPage() {
                     <div>
                         <h4 className="font-medium text-foreground mb-2">1. Clone and navigate</h4>
                         <CodeBlock
-                            code={`git clone https://github.com/greenledger/greenledger.git
+                            code={`git clone https://github.com/Dhevenddra/green-ledger.git
 cd greenledger/backend`}
                             language="bash"
                         />
